@@ -22,10 +22,10 @@ def request(code, key, since):
     query = urlencode({"resultType": "json", "numOfRows": 60, "pageNo": 1, "likeSrtnCd": code, "beginBasDt": since})
     key = key if "%" in key else quote(key, safe="")  # 포털은 인코딩된 키와 아닌 키를 둘 다 준다
     # 주소에 키가 들어가므로 명령줄 대신 표준 입력으로 넘긴다.
-    r = subprocess.run(["curl", "-sS", "-m", "30", "--retry", "2", "-K", "-"],
+    r = subprocess.run(["curl", "-sS", "-m", "20", "--retry", "1", "-K", "-"],
                        input=f'url = "{API}?serviceKey={key}&{query}"\n'.encode(), capture_output=True)
     if r.returncode:
-        raise ValueError(f"접속 실패(curl {r.returncode})")
+        raise ConnectionError(f"접속 실패(curl {r.returncode})")
     try:
         data = json.loads(r.stdout)
     except ValueError:
@@ -58,6 +58,9 @@ def main():
         try:
             prices[stock] = request(code, key, (now - timedelta(days=DAYS)).strftime("%Y%m%d"))
             print(f"  {stock}: {len(prices[stock])}일, 마지막 {prices[stock][-1][0]}")
+        except ConnectionError as e:  # 서버가 응답하지 않으면 나머지도 기다리지 않고 다음 회차에 받는다.
+            print(f"  {stock}: 실패 - {e}. 이전 종가를 그대로 둡니다.")
+            return 1
         except (ValueError, KeyError, TypeError) as e:
             failed += 1
             print(f"  {stock}: 실패 - {e if isinstance(e, ValueError) else '형식이 다릅니다'}")
