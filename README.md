@@ -67,9 +67,17 @@ python3 -m http.server 8000 -d docs
 
 공공데이터포털에서 **금융위원회_주식시세정보** 활용신청을 하고, 받은 인증키를 저장소의 Settings → Secrets and variables → Actions에 `DATA_KEY` 로 넣으면 GitHub Actions가 종가를 받습니다. 키가 없으면 종가 없이 동작합니다.
 
+### 유튜브 댓글 민심 (준비 중)
+
+종목 영상의 공개 댓글 분위기를 뉴스 점수와 따로 보여주는 기능입니다. 코드와 화면은 준비했지만 구글의 심사를 받기 전이라 **아직 댓글을 수집하지 않으며, 사이트에서도 숨겨져 있습니다.** 댓글 원문, 작성자, 영상 제목은 저장하지 않고 종목별 집계만 남깁니다. [개인정보처리방침과 이용약관](https://2leohb.github.io/stock-community-signal/privacy.html)
+
+```bash
+python3 -m unittest discover tests   # 지어낸 댓글로 하는 시험
+```
+
 ### 커뮤니티 글 저장용 DB (준비 중)
 
-글을 저장할 테이블까지 준비되어 있고, 커뮤니티 수집기는 아직 없습니다.
+글을 저장할 테이블까지 준비되어 있습니다. 유튜브 댓글은 원문을 저장하지 않으므로 이 DB를 쓰지 않습니다.
 
 ```bash
 python3 -m venv .venv
@@ -86,11 +94,12 @@ python -m stock_signal.init_db
 
 | 경로 | 내용 |
 |---|---|
-| `stock_signal/` | 뉴스 수집과 판독, DB 접속과 저장 |
-| `docs/` | 웹 페이지와 판독 결과 |
+| `stock_signal/` | 뉴스와 댓글의 수집과 판독, DB 접속과 저장 |
+| `docs/` | 웹 페이지, 개인정보처리방침, 판독 결과 |
 | `scripts/` | 수집과 업로드 자동화 |
 | `db/` | MySQL 스키마 |
-| `drafts/` | 종토방 글을 붙여넣어 판독하는 화면 초안 |
+| `tests/` | 댓글 판독 시험 |
+| `drafts/` | 종토방 글을 붙여넣어 판독하는 화면 초안, 유튜브 심사 신청 초안 |
 
 ## 참고
 

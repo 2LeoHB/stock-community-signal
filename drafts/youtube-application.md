@@ -26,7 +26,7 @@
 
 API Client Name: `Stock News Mood Reader`
 Primary URL: https://2leohb.github.io/stock-community-signal/
-Privacy Policy URL: https://2leohb.github.io/stock-community-signal/privacy.html (공개한 뒤 유효)
+Privacy Policy URL: https://2leohb.github.io/stock-community-signal/privacy.html
 
 ## Describe your organization's work as it relates to YouTube
 > I am an individual developer running a free, ad-free Korean website that shows the overall mood around ten large listed companies. It currently analyzes news headlines and summaries. I would like to add a separate section that analyzes public comments on recent YouTube videos about each company.
@@ -52,7 +52,6 @@ Endpoints는 `youtube.search.list`, `youtube.commentThreads.list`, 총 한도는
 | Terms of Service Documentation | `3-terms.png` |
 | Dashboard / Feature Screenshots | `4-dashboard.png` |
 
-1번과 3번은 시행일이 비어 있다. 방침 페이지를 공개한 뒤 다시 찍어서 낸다.
 댓글 민심 숫자는 지어낸 예시다. 신청서에 아래 문장을 함께 적는다.
 
 > The numbers in the comment sentiment screenshots are sample data, as marked in the dashed label ("Sample numbers, not real comments"). The feature is not public and no YouTube data has been collected yet.
