@@ -1,4 +1,4 @@
-"""주요 종목의 뉴스 민심: GDELT 기사 목록에서 제목을 모아 판독하고 docs/data.json 을 만든다.
+"""주요 종목의 뉴스 민심: GDELT 기사 목록에서 제목과 요약을 모아 판독하고 docs/data.json 을 만든다.
 
 실행: python3 -m stock_signal.news      (외부 라이브러리 없이 동작)
 """
@@ -20,6 +20,7 @@ KEEP_DAYS = 8  # 7일 그래프의 첫 점도 직전 24시간 기사가 필요�
 FILES = "https://data.gdeltproject.org/gdeltv3/gal/{}.gal.json.gz"
 MINUTES = (1, 2, 16, 17, 31, 32, 46, 47)  # 매시간 목록 파일이 올라오는 분
 OVERLAP = timedelta(hours=3)  # 늦게 올라온 파일을 놓치지 않도록 겹쳐서 다시 받는 시간
+RULES = 2  # 표현이나 판독 방식을 바꾸면 1 올린다. 다음 수집 때 최근 기사를 다시 받아 새로 판독한다.
 SKIP_DOMAINS = {"pann.nate.com"}  # 뉴스가 아닌 게시판
 
 # 2026-12-29 시가총액 기준 한국과 미국 상위 5개씩(보통주, 상장사). (id, 이름, 시장, 제목에서 찾을 표현)
@@ -43,15 +44,17 @@ WORDS = [
     ("급등", 3, r"급등|폭등|불기둥|상한가|치솟|껑충|훨훨"),
     ("역대 최대·최고", 3, r"(역대|사상)\s?(최대|최고)|어닝\s?서프라이즈|깜짝\s?실적"),
     ("목표가 상향", 3, r"목표(주?가|가격)[^,.]{0,14}(상향|올려|올렸|↑)|상향\s?조정"),
-    ("상승", 1.5, r"상승|오름세|강세|반등|올라|올랐|오른다|↑|우상향|회복"),
+    ("상승", 1.5, r"상승|오름세|강세|반등|올라(?!오|온|올|와|왔)|올랐|오른다|↑|우상향|(?<!사)회복"),
     ("호재·수혜", 2, r"호재|수혜|훈풍|청신호|기대감?|호황|슈퍼\s?사이클|낙관"),
     ("수주·공급", 1.5, r"수주|공급\s?계약|공급\s?(확대|시작)|납품|양산|독점|선점|1위"),
     ("실적 개선", 2, r"흑자|호실적|실적\s?개선|이익[^,.]{0,10}(증가|급증|늘)"),
-    ("순매수", 1.5, r"순매수|사들|쓸어\s?담|매수세|러브콜"),
+    ("순매수", 1.5, r"순매수|(외국인|외인|기관|개인|개미|투자자|서학)[^.,]{0,25}사들|쓸어\s?담|매수세|러브콜"),
     ("투자 확대", 1, r"투자\s?확대|증설|자사주\s?(매입|소각)|배당\s?확대"),
     ("급락", -3, r"급락|폭락|추락|곤두박질|하한가|와르르|직격탄|패닉|쇼크"),
     ("목표가 하향", -3, r"목표(주?가|가격)[^,.]{0,14}(하향|내려|낮춰|낮췄|↓)|하향\s?조정"),
-    ("하락", -1.5, r"하락|내림세|약세|떨어|내렸|밀려|↓|뒷걸음|주춤|신저가"),
+    ("하락", -1.5, r"하락|내림세|약세|떨어(?!져\s?있)|(?<!비가 )(?<!눈이 )내렸|밀려(?!드|들)|↓|뒷걸음|주춤|신저가|후퇴"),
+    ("등급 강등", -3, r"강등|(신용\s?등급|투자\s?의견)[^,.]{0,14}(하향|내려|낮춰|낮췄)(\s?조정)?"),
+    ("감소·역성장", -2, r"급감|역성장|감소세|판매[^,.]{0,14}감소|공급\s?과잉|투자\s?열기[^,.]{0,6}식"),
     ("악재·우려", -2, r"(악재|우려|불안|경고|위기|먹구름|적신호|공포|비관|거품|고점론|피크아웃)(\s?(우려|공포|불안|론))*"),
     ("실적 악화", -2, r"적자|실적\s?(부진|악화)|이익[^,.]{0,10}(감소|급감|줄)|부진"),
     ("순매도", -1.5, r"순매도|팔아치|매도세|투매|차익\s?실현|던졌|던진"),
@@ -60,8 +63,10 @@ WORDS = [
 ]
 WORDS = [(n, s, re.compile(p)) for n, s, p in WORDS]
 INVERSE = re.compile(r"인버스|곱버스")
+# 목록에 없지만 기사에 자주 함께 나오는 회사. 이 이름이 먼저 나온 문장은 그 회사 이야기로 본다.
+OTHERS = re.compile(r"마이크론|앤스로픽|앤트로픽|오픈AI|테슬라|스페이스X|인텔|TSMC|브로드컴|알리바바|나이키")
 # "우려 해소", "급락 딛고"처럼 바로 뒤에서 뜻을 뒤집는 말
-UNDO = re.compile(r"^\s?(에도|딛고|딛은|해소|완화|불식|벗어|탈출|일축|멈추|멈췄|끝|진정|에도\s?불구|없|아니|접고|접었|꺾|무산|저버)")
+UNDO = re.compile(r"^\s?(에도|딛고|딛은|해소|완화|불식|벗어|탈출|일축|멈추|멈췄|끝|진정|에도\s?불구|없|아니|접고|접었|꺾|무산|저버|(가|는|도)?\s?(있지만|크지\s?않|낮|덜|줄어|줄었)|(으)?로\s?(이어지진|이어지지)\s?않|\s?가능성[이은도]?\s?낮)")
 
 
 def clean(title, outlet=""):
@@ -96,6 +101,37 @@ def read_title(title):
     return max(-1.0, min(1.0, total / 3)), [k[3] for k in kept if abs(k[4]) == abs(dict((n, s) for n, s, _ in WORDS)[k[3]])], hits
 
 
+def read_summary(text, stock, alone):
+    """기사 요약에서 그 종목 이야기인 문장만 판독해 (점수, 찾은 표현들)을 돌려준다.
+
+    alone: 제목에 이 종목만 나온다는 뜻. 이때는 다른 종목 이름이 없는 문장도 이 종목 이야기로 본다.
+    """
+    text = re.sub(r"^.{0,60}?(기자|특파원)\s?[=\]]\s?", "", text)
+    total, words = 0.0, []
+    for part in re.split(r"(?<=[다요음임])\.\s*|(?<=[?!])\s+|\s*[…⋯]\s*", text):
+        named = {i for i, _, _, pattern in STOCKS if pattern.search(part)}
+        own = next(p for i, _, _, p in STOCKS if i == stock).search(part)
+        other = OTHERS.search(part)
+        if other and (not own or other.start() < own.start()):
+            continue
+        if own or (alone and not named):
+            v, found, _ = read_title(part)
+            total += v
+            words += found
+    if abs(total) < 0.6:  # "상승", "양산"처럼 약한 표현 하나는 배경 설명인 때가 많아 무시한다.
+        return 0.0, []
+    return max(-1.0, min(1.0, total)), list(dict.fromkeys(words))
+
+
+def combine(title, summary):
+    """제목을 우선한다. 요약은 제목에 단서가 없을 때 절반만 반영하고, 있을 때는 조금 더하거나 뺀다."""
+    if not title:
+        return summary * 0.5
+    if title * summary < 0:
+        return title * 0.5
+    return max(-1.0, min(1.0, title + summary * 0.3))
+
+
 def read_file(stamp):
     """목록 파일 하나에서 종목 기사를 골라 (상태, 기사들)을 돌려준다. 상태: ok, missing, failed"""
     r = subprocess.run(["curl", "-sS", "-f", "-m", "60", "--retry", "2", FILES.format(stamp)], capture_output=True)
@@ -120,7 +156,8 @@ def read_file(stamp):
             continue
         stocks = [i for i, _, _, pattern in STOCKS if pattern.search(title)]
         if stocks:
-            items.append({"t": t.isoformat(), "title": title, "url": url, "domain": domain, "stocks": stocks})
+            items.append({"t": t.isoformat(), "title": title, "url": url, "domain": domain, "stocks": stocks,
+                          "summary": clean(a.get("desc"))})
     return "ok", items
 
 
@@ -142,7 +179,7 @@ def fetch(since, now):
     return [a for _, items in results for a in items], until
 
 
-def merge(old, new, now):
+def merge(stock, old, new, now):
     """주소나 제목이 같은 기사는 하나만 남기고(먼저 나온 것), 오래된 기사는 버린다."""
     limit, urls, titles, out = now - timedelta(days=KEEP_DAYS), set(), set(), []
     for a in sorted(old + new, key=lambda a: a["t"]):
@@ -151,7 +188,13 @@ def merge(old, new, now):
             continue
         urls.add(a["url"]); titles.add(key)
         v, words, hits = read_title(a["title"])
-        out.append({**{k: a[k] for k in ("t", "title", "url", "domain")}, "v": round(v, 2), "words": words, "h": hits})
+        if "summary" in a:  # 새 기사. 요약문은 저장하지 않고 판독 결과(s: 점수, w: 표현)만 남긴다.
+            s, w = read_summary(a["summary"], stock, a["stocks"] == [stock])
+        else:
+            s, w = a.get("s", 0), a.get("w", [])
+        s = round(s, 2)  # 다음 수집 때 저장된 값으로 다시 계산해도 같은 점수가 나오게 먼저 반올림한다.
+        out.append({**{k: a[k] for k in ("t", "title", "url", "domain")}, "v": round(combine(v, s), 2),
+                    "words": list(dict.fromkeys(words + w)), "h": hits, "s": s, "w": w})
     return out
 
 
@@ -187,7 +230,7 @@ def build(articles, now):
         t = last - timedelta(hours=2 * i)
         part = within(articles, t, 24)
         line.append([t.isoformat(), score(part) if len(part) >= 2 else None, len(part)])
-    shown = [{k: a[k] for k in ("t", "title", "url", "domain", "v", "h")} for a in reversed(articles)]
+    shown = [{k: a[k] for k in ("t", "title", "url", "domain", "v", "h", "s", "w")} for a in reversed(articles)]
     return {"periods": periods, "line": line, "articles": shown}
 
 
@@ -196,8 +239,10 @@ def main():
     old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     kept = {s["id"]: s["articles"] for s in old.get("stocks", [])}
     since = now - timedelta(days=KEEP_DAYS)
-    if "until" in old and all(i in kept for i, *_ in STOCKS):  # 새 종목이 생기면 처음부터 다시 받는다
+    if old.get("rules") == RULES and all(i in kept for i, *_ in STOCKS):  # 새 종목이 생기거나 규칙이 바뀌면 처음부터 다시 받는다
         since = max(since, datetime.fromisoformat(old["until"]) - OVERLAP)
+    else:
+        kept = {}
     got = fetch(since, now)
     if got is None:
         print("새 기사를 받지 못했습니다. 기존 결과를 그대로 둡니다.")
@@ -205,11 +250,11 @@ def main():
     raw, until = got
     stocks = []
     for i, name, market, _ in STOCKS:
-        articles = merge(kept.get(i, []), [a for a in raw if i in a["stocks"]], now)
+        articles = merge(i, kept.get(i, []), [a for a in raw if i in a["stocks"]], now)
         stocks.append({"id": i, "name": name, "market": market, **build(articles, now)})
         p = stocks[-1]["periods"][7]
         print(f"  {name}: 최근 7일 {p['n']}건, {p['score']}점 (부정 {p['neg']} / 중립 {p['mid']} / 긍정 {p['pos']})")
-    data = {"updated": now.isoformat(), "until": until.isoformat(), "stocks": stocks}
+    data = {"rules": RULES, "updated": now.isoformat(), "until": until.isoformat(), "stocks": stocks}
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=0), encoding="utf-8")
     return 0
