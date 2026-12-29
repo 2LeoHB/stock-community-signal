@@ -11,6 +11,9 @@ echo "== $(date '+%Y-%m-%d %H:%M:%S')"
 "$PYTHON" -m stock_signal.news
 collected=$?
 
+# 결과 파일의 갱신 시각(UTC). 형식이 같아서 글자 순서가 곧 시간 순서다.
+updated() { grep -m1 -o '"updated": *"[^"]*"' | cut -d'"' -f4; }
+
 # 수집에 실패해도 지난번에 못 올린 결과가 있으면 올린다.
 upload() {
   local remote parent="" blob page empty prices="" tree commit
@@ -19,6 +22,11 @@ upload() {
   if [ -n "$remote" ]; then
     parent=${remote%%[[:space:]]*}
     git fetch -q origin "$REF" || return 1
+    # 다른 곳(GitHub Actions나 Mac)에서 더 새로운 결과를 올렸으면 덮어쓰지 않고 그 결과를 받아 쓴다.
+    if [[ "$(git show "$parent:data.json" 2>/dev/null | updated)" > "$(updated < docs/data.json)" ]]; then
+      echo "GitHub의 결과가 더 새로워서 그대로 둡니다."
+      git show "$parent:data.json" > docs/data.json
+    fi
   fi
   blob=$(git hash-object -w docs/data.json) || return 1
   page=$(git rev-parse --verify -q refs/heads/main:docs/index.html) || return 1

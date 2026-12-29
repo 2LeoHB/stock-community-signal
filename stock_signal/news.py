@@ -8,6 +8,7 @@ import json
 import re
 import subprocess
 import sys
+import zlib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -139,7 +140,7 @@ def read_file(stamp):
         return ("missing" if b"error: 404" in r.stderr else "failed"), []
     try:
         lines = gzip.decompress(r.stdout).decode("utf-8", "replace").splitlines()
-    except (OSError, EOFError):
+    except (OSError, EOFError, zlib.error):  # 받다가 끊긴 파일. 다음 수집 때 다시 받는다.
         return "failed", []
     items = []
     for text in lines:
