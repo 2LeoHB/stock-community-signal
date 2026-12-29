@@ -44,8 +44,15 @@ Privacy Policy URL: https://2leohb.github.io/stock-community-signal/privacy.html
 신청 이유 칸에 파생 지표만 신청하는 항목이 없어 위 답을 고른다.
 Endpoints는 `youtube.search.list`, `youtube.commentThreads.list`, 총 한도는 **No change / Default quota**를 고른다.
 
-## 첨부할 화면
-1. 개인정보처리방침 화면
-2. 첫 화면: 방침 링크와 유튜브 표시가 보여야 함
-3. 이용약관 화면
-4. 댓글 민심 화면 (Analytics & Reporting을 고르면 필수). 예시 숫자로 찍은 화면이면 신청서에 예시라고 밝힌다.
+## 첨부할 화면 (`drafts/youtube-captures/`)
+| 신청서 칸 | 파일 |
+|---|---|
+| Privacy Policy Screenshots | `1-privacy.png` |
+| Homepage Screenshot | `2-home.png`, `5-consent.png` |
+| Terms of Service Documentation | `3-terms.png` |
+| Dashboard / Feature Screenshots | `4-dashboard.png` |
+
+1번과 3번은 시행일이 비어 있다. 방침 페이지를 공개한 뒤 다시 찍어서 낸다.
+댓글 민심 숫자는 지어낸 예시다. 신청서에 아래 문장을 함께 적는다.
+
+> The numbers in the comment sentiment screenshots are sample data, as marked in the dashed label ("Sample numbers, not real comments"). The feature is not public and no YouTube data has been collected yet.
