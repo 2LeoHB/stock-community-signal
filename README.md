@@ -15,7 +15,7 @@
 - **민심 지도:** 종목 10개의 7일 치 점수를 색으로 비교합니다.
 - **주가:** 미국 종목은 TradingView 위젯으로 보여주고, 한국 종목은 하루 종가를 민심 그래프에 겹쳐 보여주고 네이버 증권으로 연결합니다.
 - **판독 근거:** 긍정/중립/부정 기사 수, 자주 나온 표현, 판독한 기사 링크를 함께 보여줍니다. 제목에서 점수에 쓰인 표현에 밑줄을 긋고, 기사 요약에서 찾은 표현도 적습니다. 긍정/중립/부정만 골라 볼 수 있습니다.
-- **자동 수집:** Mac에서 2시간마다 뉴스를 모으고, Mac이 꺼져 있으면 GitHub Actions가 대신 수집합니다.
+- **자동 수집:** GitHub Actions가 2시간마다 뉴스와 종가를 모아 웹페이지를 갱신합니다.
 
 ## 기술 스택
 
@@ -24,7 +24,7 @@
 | 수집과 분석 | Python 3 표준 라이브러리, curl, 정규식 기반 감성 사전 |
 | 화면 | HTML, CSS, JavaScript(프레임워크 없음), SVG, TradingView 위젯 |
 | 데이터 | [GDELT Global Article List](https://www.gdeltproject.org/), [금융위원회 주식시세정보](https://www.data.go.kr/data/15094808/openapi.do), JSON |
-| 자동화와 배포 | macOS launchd, GitHub Actions, Bash, GitHub Pages |
+| 자동화와 배포 | GitHub Actions, Bash, GitHub Pages |
 | 커뮤니티 글 저장(준비 중) | MySQL, PyMySQL |
 
 ## 동작 방식

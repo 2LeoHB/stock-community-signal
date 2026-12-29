@@ -1,7 +1,6 @@
 name: 뉴스 수집과 배포
 
-# Mac의 launchd가 짝수 시 17분에 먼저 수집한다. 이 작업은 30분 뒤에 돌면서
-# Mac이 갱신하지 못했을 때만 대신 수집한다. 직접 실행하면 항상 수집한다.
+# 2시간마다 뉴스와 종가를 받아 웹페이지를 갱신한다. GitHub 사정으로 조금 늦게 시작될 수 있다.
 on:
   schedule:
     # UTC 기준. 한국 시간으로는 짝수 시 47분
@@ -29,26 +28,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 마지막 결과 확인
+      - name: 마지막 결과 받기
         id: last
         run: |
           git fetch -q --depth=1 origin data
           git show FETCH_HEAD:data.json > docs/data.json
           git show FETCH_HEAD:prices.json > docs/prices.json 2>/dev/null || rm -f docs/prices.json
-          python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          from datetime import datetime, timezone
-          updated = datetime.fromisoformat(json.load(open("docs/data.json", encoding="utf-8"))["updated"])
-          minutes = (datetime.now(timezone.utc) - updated).total_seconds() / 60
-          print(f"fresh={'true' if minutes < 90 else 'false'}")
-          PY
       - name: 한국 종목 종가
         continue-on-error: true
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_KEY }}
         run: python -m stock_signal.prices
       - name: 기사 수집과 판독
-        if: github.event_name == 'workflow_dispatch' || steps.last.outputs.fresh != 'true'
         id: news
         run: |
           for n in 1 2 3; do

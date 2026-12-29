@@ -1,7 +1,7 @@
 #!/bin/bash
 # 뉴스를 수집하고 웹페이지와 결과를 GitHub의 data 브랜치에 올린다. GitHub Pages가 이 브랜치를 보여준다.
 # 웹페이지는 main 에 커밋된 docs/index.html 을 쓰므로, 고치는 중인 화면은 공개되지 않는다.
-# 작업 중인 브랜치, 스테이징, 커밋은 건드리지 않는다. Mac의 launchd가 2시간마다 실행한다.
+# 작업 중인 브랜치, 스테이징, 커밋은 건드리지 않는다. GitHub Actions가 업로드에 쓰고, Mac에서 직접 실행할 수도 있다.
 cd "$(dirname "$0")/.." || exit 1
 PYTHON="${PYTHON:-/Library/Frameworks/Python.framework/Versions/3.12/bin/python3}"
 export GIT_TERMINAL_PROMPT=0
