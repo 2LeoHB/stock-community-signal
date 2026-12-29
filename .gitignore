@@ -5,3 +5,4 @@ __pycache__/
 docs/.DS_Store
 .idea/
 docs/prices.json
+docs/comments.json
