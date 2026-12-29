@@ -61,7 +61,7 @@ WORDS = [
 WORDS = [(n, s, re.compile(p)) for n, s, p in WORDS]
 INVERSE = re.compile(r"인버스|곱버스")
 # "우려 해소", "급락 딛고"처럼 바로 뒤에서 뜻을 뒤집는 말
-UNDO = re.compile(r"^\s?(에도|딛고|딛은|해소|완화|불식|벗어|탈출|일축|멈추|멈췄|끝|진정|에도\s?불구|없|아니)")
+UNDO = re.compile(r"^\s?(에도|딛고|딛은|해소|완화|불식|벗어|탈출|일축|멈추|멈췄|끝|진정|에도\s?불구|없|아니|접고|접었|꺾|무산|저버)")
 
 
 def clean(title, outlet=""):
@@ -75,7 +75,7 @@ def clean(title, outlet=""):
 
 
 def read_title(title):
-    """제목 하나를 판독해 (점수 -1~1, 찾은 표현들)을 돌려준다."""
+    """제목 하나를 판독해 (점수 -1~1, 찾은 표현들)과 제목 속 위치 [시작, 길이, 부호]를 돌려준다."""
     found = []
     for name, score, pattern in WORDS:
         for m in pattern.finditer(title):
@@ -89,9 +89,11 @@ def read_title(title):
         if all(f[2] <= k[1] or f[1] >= k[2] for k in kept):
             kept.append(f)
     total = sum(k[4] for k in kept)
-    if INVERSE.search(title):  # 인버스가 오르면 하이닉스에는 나쁜 소식
-        total = -total
-    return max(-1.0, min(1.0, total / 3)), [k[3] for k in kept if abs(k[4]) == abs(dict((n, s) for n, s, _ in WORDS)[k[3]])]
+    flip = -1 if INVERSE.search(title) else 1  # 인버스가 오르면 그 종목에는 나쁜 소식
+    total *= flip
+    size = lambda text: len(text.encode("utf-16-le")) // 2  # 브라우저가 글자를 세는 방식
+    hits = [[size(title[:k[1]]), size(title[k[1]:k[2]]), 1 if k[4] * flip > 0 else -1] for k in sorted(kept, key=lambda k: k[1])]
+    return max(-1.0, min(1.0, total / 3)), [k[3] for k in kept if abs(k[4]) == abs(dict((n, s) for n, s, _ in WORDS)[k[3]])], hits
 
 
 def read_file(stamp):
@@ -148,8 +150,8 @@ def merge(old, new, now):
         if not limit <= datetime.fromisoformat(a["t"]) <= now or a["url"] in urls or key in titles:
             continue
         urls.add(a["url"]); titles.add(key)
-        v, words = read_title(a["title"])
-        out.append({**{k: a[k] for k in ("t", "title", "url", "domain")}, "v": round(v, 2), "words": words})
+        v, words, hits = read_title(a["title"])
+        out.append({**{k: a[k] for k in ("t", "title", "url", "domain")}, "v": round(v, 2), "words": words, "h": hits})
     return out
 
 
@@ -185,7 +187,7 @@ def build(articles, now):
         t = last - timedelta(hours=2 * i)
         part = within(articles, t, 24)
         line.append([t.isoformat(), score(part) if len(part) >= 2 else None, len(part)])
-    shown = [{k: a[k] for k in ("t", "title", "url", "domain", "v")} for a in reversed(articles)]
+    shown = [{k: a[k] for k in ("t", "title", "url", "domain", "v", "h")} for a in reversed(articles)]
     return {"periods": periods, "line": line, "articles": shown}
 
 

@@ -50,6 +50,19 @@ h1{font-size:clamp(32px,5.6vw,48px)}
 #chart{width:100%;height:300px;display:block;font-size:13px}
 #chart text{fill:var(--on)}
 .cap{margin:0 0 8px;font-weight:600}
+#delta{margin:12px 0 0;font-weight:600}
+#share{background:none;color:var(--on);box-shadow:inset 0 0 0 1.5px var(--on);margin-top:14px}
+#plot{position:relative}
+#chart{touch-action:pan-y;cursor:crosshair}
+.trace #line-path{stroke-dasharray:1;animation:trace .9s ease-out}
+@keyframes trace{from{stroke-dashoffset:1}}
+#tip{position:absolute;top:0;left:0;width:max-content;max-width:min(270px,80%);background:var(--on);color:var(--g);border-radius:8px;padding:9px 12px;font-size:14px;line-height:1.45;pointer-events:none}
+#tip b{display:block;font:400 24px/1.15 "Black Han Sans",sans-serif}
+#tip em{display:block;font-style:normal;margin-top:4px}
+.pup{transition:transform .12s ease-out}
+.hop #ant{animation:hop .6s cubic-bezier(.3,1.6,.5,1)}.shake #ant{animation:shake .5s}
+@keyframes hop{35%{transform:translateY(-20px)}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 #note{margin:16px 0 0;font-size:15px}
 </style>
 <header><div class="w">
@@ -60,12 +73,12 @@ h1{font-size:clamp(32px,5.6vw,48px)}
     <section id="out" aria-live="polite">
       <svg viewBox="0 0 400 268" role="img" aria-label="민심 계기판"><g id="arcs"></g>
         <g id="needle"><path d="M194 190 L200 52 L206 190Z" fill="var(--on)"/></g>
-        <g stroke="#17181c" stroke-width="5" fill="none" stroke-linecap="round"><path d="M176 152 Q164 124 144 122"/><path d="M224 152 Q236 124 256 122"/></g>
+        <g id="ant"><g stroke="#17181c" stroke-width="5" fill="none" stroke-linecap="round"><path d="M176 152 Q164 124 144 122"/><path d="M224 152 Q236 124 256 122"/></g>
         <circle cx="144" cy="122" r="7" fill="#17181c"/><circle cx="256" cy="122" r="7" fill="#17181c"/><ellipse cx="200" cy="200" rx="66" ry="60" fill="#17181c"/>
-        <path d="M150 178 Q166 150 200 148" stroke="#4a4d57" stroke-width="5" fill="none" stroke-linecap="round"/><g id="face"></g></svg>
-      <div id="who"></div><h2 id="verdict"></h2><p id="line"></p>
+        <path d="M150 178 Q166 150 200 148" stroke="#4a4d57" stroke-width="5" fill="none" stroke-linecap="round"/><g id="face"></g></g></svg>
+      <div id="who"></div><h2 id="verdict"></h2><p id="line"></p><p id="delta"></p><button id="share">이 결과 공유하기</button>
     </section>
-    <section><p class="cap">2시간마다 본 민심 흐름</p><svg id="chart" role="img" aria-label="민심 점수 그래프"></svg></section>
+    <section><p class="cap">2시간마다 본 민심 흐름</p><div id="plot"><svg id="chart" role="img" tabindex="0" aria-label="민심 점수 그래프. 좌우 화살표로 값을 볼 수 있습니다."></svg><div id="tip" role="status" hidden></div></div></section>
   </div>
   <p id="note" hidden></p>
 </div></header>
@@ -78,6 +91,24 @@ main section+section{margin-top:42px}
 #nums b{display:block;font:400 34px/1.1 "Black Han Sans",sans-serif}
 #words{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
 #words li{background:var(--soft);border-radius:8px;padding:8px 14px;font-weight:600}
+.sub{margin:-6px 0 14px;color:var(--mute)}
+#map{display:grid;gap:4px}
+#map .r{display:grid;grid-template-columns:minmax(92px,1.5fr) repeat(7,minmax(0,1fr));gap:4px;width:100%;padding:0;background:none;color:inherit;text-align:center;align-items:stretch;border-radius:8px}
+#map .r>span{display:grid;place-items:center;min-height:44px;border-radius:6px;font-variant-numeric:tabular-nums}
+#map .r>span:first-child{place-items:center start;padding-inline:8px;text-align:left}
+#map .h>span{min-height:26px;font-size:14px;color:var(--mute)}
+#map button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+#map button:hover>span:first-child{text-decoration:underline;text-underline-offset:4px}
+#map .no{background:var(--soft);color:var(--mute)}
+#price a.go{display:inline-flex;align-items:center;min-height:44px;background:var(--ink);color:var(--paper);border-radius:8px;padding:8px 18px;font-weight:600;text-decoration:none}
+#price .tv{height:230px}
+#price small{display:block;margin-top:8px;color:var(--mute);font-size:14px}#price small a{color:inherit}
+@media(max-width:819px){#map .r{grid-template-columns:104px repeat(7,minmax(0,1fr));gap:3px;font-size:14px}#map .r>span:first-child{padding-inline:3px}#pick button{padding-inline:11px}}
+#pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#pick button{background:var(--soft);color:var(--ink)}
+#pick [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#news mark{background:none;color:inherit;border-bottom:3px solid var(--up);font-weight:600}
+#news mark.dn{border-color:var(--down);color:inherit}
 #news{list-style:none;margin:0;padding:0}
 #news li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--soft)}
 #news a{color:inherit;text-underline-offset:4px}
@@ -87,9 +118,11 @@ footer{background:var(--ink);color:var(--paper);padding-block:26px;font-size:15p
 footer p{margin:0 0 8px;max-width:72ch}footer a{color:inherit}
 </style>
 <main class="w" id="detail" hidden>
+  <section><h2>민심 지도</h2><p class="sub">오늘 분위기가 좋은 종목부터 7일 치를 보여줍니다. 줄을 누르면 그 종목으로 바뀝니다.</p><div id="map"></div></section>
+  <section id="price"><h2></h2><div id="quote"></div></section>
   <section><h2>기사는 이렇게 갈렸어요</h2><div id="bar"></div><div id="nums"></div></section>
   <section><h2>자주 나온 표현</h2><ul id="words"></ul></section>
-  <section><h2>판독한 기사</h2><ul id="news"></ul><button id="more">더 보기</button></section>
+  <section><h2>판독한 기사</h2><div id="pick" role="group" aria-label="기사 분위기"></div><ul id="news"></ul><button id="more">더 보기</button></section>
 </main>
 <footer><div class="w"><p>뉴스 제목의 분위기를 단어 사전으로 세어 만든 재미용 지표입니다. 투자 조언이 아니며 주가를 예측하지 않습니다.</p><p>개인 투자자의 의견이 아니라 언론 보도의 분위기입니다. 제목만 읽기 때문에 잘못 판독할 수 있습니다. 여러 종목이 나온 기사는 각 종목에 똑같이 반영됩니다.</p><p>기사 데이터: <a href="https://www.gdeltproject.org/">GDELT Project</a>. 기사의 저작권은 각 언론사에 있습니다.</p></div></footer>
 <script>
@@ -97,41 +130,80 @@ footer p{margin:0 0 8px;max-width:72ch}footer a{color:inherit}
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const COL=['#1d46c9','#7c9bff','#fff3bf','#ff8d83','#d0231d'];
 $('arcs').innerHTML=COL.map((c,i)=>{const a=j=>Math.PI*(1-j/5),p=(j,r)=>`${200+r*Math.cos(a(j))} ${190-r*Math.sin(a(j))}`,o=.03;return`<path d="M${p(i+o,178)} A178 178 0 0 1 ${p(i+1-o,178)} L${p(i+1-o,122)} A122 122 0 0 0 ${p(i+o,122)}Z" fill="${c}" stroke="#17181c" stroke-width="4" stroke-linejoin="round"/>`}).join('');
-const eye='<circle cx="176" cy="192" r="15" fill="#fff"/><circle cx="224" cy="192" r="15" fill="#fff"/>',pup=y=>`<circle cx="176" cy="${y}" r="7" fill="#17181c"/><circle cx="224" cy="${y}" r="7" fill="#17181c"/>`,mouth=d=>`<path d="${d}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+const eye='<circle cx="176" cy="192" r="15" fill="#fff"/><circle cx="224" cy="192" r="15" fill="#fff"/>',pup=y=>`<circle class="pup" cx="176" cy="${y}" r="7" fill="#17181c"/><circle class="pup" cx="224" cy="${y}" r="7" fill="#17181c"/>`,mouth=d=>`<path d="${d}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 const FACE={down:eye+pup(198)+mouth('M182 238 Q200 220 218 238')+'<path d="M172 210 q-10 18 0 24 q10-6 0-24Z M228 210 q-10 18 0 24 q10-6 0-24Z" fill="#8fd0ff"/>',mid:eye+pup(192)+mouth('M184 230 L216 230'),up:eye+pup(187)+'<path d="M176 218 Q200 262 224 218Z" fill="#fff"/><path d="M190 238 Q200 226 211 238 Q200 248 190 238Z" fill="#d0231d"/>'};
 const verdict=(s,n)=>n<3?['mid','판독 보류','이 기간에는 기사가 너무 적어요.']:s<20?['down','곡소리','뉴스마다 우는 소리입니다. 나쁜 소식이 압도적이에요.']:s<40?['down','한숨바다','걱정하는 기사가 더 많습니다.']:s<=60?['mid','눈치싸움','좋은 소식과 나쁜 소식이 팽팽합니다.']:s<=80?['up','희망회로 가동','기대하는 기사가 더 많습니다.']:['up','희망회로 과열','좋은 소식 일색입니다. 회로가 타는 냄새가 나요.'];
 const f=(t,o)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',...o}).format(new Date(t));
-let D,S,day=7,all=false;
+let D,S,day=7,all=false,tone=0,pts=[],at=-1,geo;
+const TV={apple:'NASDAQ:AAPL',alphabet:'NASDAQ:GOOGL',microsoft:'NASDAQ:MSFT',nvidia:'NASDAQ:NVDA',amazon:'NASDAQ:AMZN'},KR={samsung:'005930',hynix:'000660',sksquare:'402340',hyundai:'005380',lges:'373220'};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const band=s=>s<20?0:s<40?1:s<=60?2:s<=80?3:4,ink=['#fff','#17181c','#17181c','#17181c','#fff'];
 function chart(){
-  if(!S)return;const el=$('chart'),W=el.clientWidth,H=300,L=30,R=12,T=12,B=30,pts=S.line.slice(-(day*12+1)),x=i=>L+i*(W-L-R)/(pts.length-1),y=s=>T+(100-s)*(H-T-B)/100;
+  if(!S)return;const el=$('chart'),W=el.clientWidth,H=300,L=30,R=12,T=12,B=30,_=pts=S.line.slice(-(day*12+1)),x=i=>L+i*(W-L-R)/(pts.length-1),y=s=>T+(100-s)*(H-T-B)/100;
+  geo={x,y,W,L,R};hide();
   let d='',pen=false;pts.forEach((p,i)=>{if(p[1]==null)pen=false;else{d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(p[1]).toFixed(1);pen=true}});
   const last=pts.findLastIndex(p=>p[1]!=null),n=W<420?3:4;
   el.innerHTML=[0,50,100].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--on)" opacity="${v===50?.6:.25}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')
   +Array.from({length:n},(_,k)=>{const i=Math.round(k*(pts.length-1)/(n-1));return`<text x="${x(i)}" y="${H-8}" text-anchor="${k?k===n-1?'end':'middle':'start'}">${day===1?f(pts[i][0],{hour:'numeric'}):f(pts[i][0],{month:'numeric',day:'numeric'})}</text>`}).join('')
-  +`<path d="${d}" fill="none" stroke="var(--on)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`+(last<0?'':`<circle cx="${x(last)}" cy="${y(pts[last][1])}" r="7" fill="var(--on)"/>`);
+  +`<g id="cross"></g><path id="line-path" pathLength="1" d="${d}" fill="none" stroke="var(--on)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`+(last<0?'':`<circle cx="${x(last)}" cy="${y(pts[last][1])}" r="7" fill="var(--on)"/>`);
 }
 function pick(){
   $('stocks').innerHTML=[...new Set(D.stocks.map(s=>s.market))].map(m=>`<div role="group" aria-label="${esc(m)}"><span>${esc(m)}</span>${D.stocks.filter(s=>s.market===m).map(s=>`<button data-s="${esc(s.id)}" aria-pressed="${s===S}" aria-label="${esc(s.name)}, ${s.periods[day].n<3?'판독 보류':s.periods[day].score+'점'}">${esc(s.name)} <b>${s.periods[day].n<3?'–':s.periods[day].score}</b></button>`).join('')}</div>`).join('');
   const on=$('stocks').querySelector('[aria-pressed=true]'),row=on.parentElement;row.scrollLeft=on.offsetLeft-row.offsetLeft-60;
 }
-function choose(){S=D.stocks.find(s=>s.id===location.hash.slice(1))||D.stocks.find(s=>s.id==='hynix')||D.stocks[0];all=false;draw()}
+function choose(){S=D.stocks.find(s=>s.id===location.hash.slice(1))||D.stocks.find(s=>s.id==='hynix')||D.stocks[0];all=false;tone=0;draw();if(!calm.matches){const o=$('out'),c={up:'hop',down:'shake'}[document.body.dataset.mood];o.classList.remove('hop','shake');void o.offsetWidth;if(c)o.classList.add(c)}}
+function hide(){at=-1;$('tip').hidden=true;const c=$('cross');if(c)c.innerHTML=''}
+function show(i){
+  const p=pts[i];if(!p)return;at=i;const {x,y,W}=geo,X=x(i),end=+new Date(p[0]),t=$('tip');
+  const near=S.articles.filter(a=>{const u=+new Date(a.t);return u>end-864e5&&u<=end}),side=Math.sign((p[1]??50)-50),top=near.filter(a=>a.v*side>0).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v))[0];
+  $('cross').innerHTML=`<line x1="${X}" x2="${X}" y1="12" y2="270" stroke="var(--on)" stroke-width="1.5" stroke-dasharray="4 4"/>`+(p[1]==null?'':`<circle cx="${X}" cy="${y(p[1])}" r="8" fill="var(--g)" stroke="var(--on)" stroke-width="4"/>`);
+  t.innerHTML=f(p[0],{month:'long',day:'numeric',hour:'numeric'})+(p[1]==null?'<em>기사가 적어 비워뒀어요</em>':`<b>${p[1]}점 ${verdict(p[1],9)[1]}</b>직전 24시간 기사 ${+p[2]}건`+(top?`<em>“${esc(top.title.length>46?top.title.slice(0,45)+'…':top.title)}”</em>`:''));
+  t.hidden=false;const w=t.offsetWidth,left=X+16+w>W?X-16-w:X+16;
+  t.style.transform=`translate(${Math.max(0,Math.min(W-w,left))}px,${p[1]!=null&&y(p[1])<150?150:6}px)`;
+}
+function quote(){
+  const q=$('quote'),us=TV[S.id];$('price').querySelector('h2').textContent=S.name+' 주가';
+  if(q.dataset.id===S.id)return;q.dataset.id=S.id;q.innerHTML='';
+  if(!us){q.innerHTML=KR[S.id]?`<p class="sub">한국 종목 시세는 다른 사이트에 띄울 수 없어 증권 페이지로 연결합니다.</p><a class="go" href="https://finance.naver.com/item/main.naver?code=${KR[S.id]}" target="_blank" rel="noopener">네이버 증권에서 실시간 주가 보기</a>`:'';return}
+  const box=document.createElement('div'),s=document.createElement('script');box.className='tradingview-widget-container tv';box.innerHTML='<div class="tradingview-widget-container__widget"></div>';
+  s.src='https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js';s.async=true;
+  s.textContent=JSON.stringify({symbol:us,width:'100%',height:230,dateRange:'1M',locale:'kr',colorTheme:getComputedStyle(document.body).backgroundColor==='rgb(255, 255, 255)'?'light':'dark',isTransparent:true});
+  box.append(s);q.append(box);q.insertAdjacentHTML('beforeend',`<small>최근 1개월 주가입니다. 시세는 거래소에 따라 늦게 표시될 수 있습니다. 제공: <a href="https://kr.tradingview.com/symbols/${us.replace(':','-')}/" target="_blank" rel="noopener">TradingView</a></small>`);
+}
+function map(){
+  const n=D.stocks[0].line.length,cols=[6,5,4,3,2,1,0].map(k=>n-1-k*12),last=s=>s.line[n-1][1];
+  $('map').innerHTML=`<div class="r h"><span></span>${cols.map((c,i)=>`<span>${i===6?'지금':f(D.stocks[0].line[c][0],{weekday:'short'})}</span>`).join('')}</div>`+[...D.stocks].sort((a,b)=>(last(b)??-1)-(last(a)??-1)).map(s=>`<button class="r" data-s="${esc(s.id)}" aria-pressed="${s===S}"><span>${esc(s.name)}</span>${cols.map(c=>{const v=s.line[c][1];return v==null?'<span class="no" title="기사가 적어요">–</span>':`<span style="background:${COL[band(v)]};color:${ink[band(v)]}">${v}</span>`}).join('')}</button>`).join('');
+}
+const title=a=>{let o='',i=0;for(const [b,l,s] of a.h||[]){o+=esc(a.title.slice(i,b))+`<mark class="${s>0?'pu':'dn'}">${esc(a.title.substr(b,l))}</mark>`;i=b+l}return o+esc(a.title.slice(i))};
 function draw(){
   const p=S.periods[day],v=verdict(p.score,p.n);document.body.dataset.mood=v[0];$('face').innerHTML=FACE[v[0]];
+  const now=S.line.at(-1)[1],ago=S.line.at(-13)[1],g=now-ago;$('delta').textContent=now==null||ago==null?'':`오늘 하루는 ${now}점, 어제 이맘때${g?`보다 ${g>0?'▲':'▼'} ${Math.abs(g)}점`:'와 같아요'}`;
+  map();quote();
   $('needle').style.transform=`rotate(${(p.n<3?50:p.score)*1.8-90}deg)`;
   pick();$('who').textContent=`${S.name}, 최근 ${day}일 뉴스 ${p.n}건`+(p.n<3?'':`, ${p.score}점`);$('verdict').textContent=v[1];$('line').textContent=v[2];
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===day));
   const c=[p.neg,p.mid,p.pos];$('bar').innerHTML=c.map((n,i)=>`<i style="width:${n/(p.n||1)*100}%;background:${['#1d46c9','#ffd02e','#d0231d'][i]}"></i>`).join('');
   $('nums').innerHTML=c.map((n,i)=>`<div class="${['dn','','pu'][i]}"><b>${n}</b>${['부정','중립','긍정'][i]}</div>`).join('');
   $('words').innerHTML=p.words.map(w=>`<li class="${w[2]>0?'pu':'dn'}">${esc(w[0])} ${+w[1]}회</li>`).join('')||'<li>찾은 표현이 없어요</li>';
-  const from=new Date(D.updated)-day*864e5,list=S.articles.filter(a=>new Date(a.t)>from&&/^https?:/.test(a.url));
-  $('news').innerHTML=(all?list:list.slice(0,10)).map(a=>`<li><strong class="${a.v>0?'pu':a.v<0?'dn':''}">${a.v>0?'긍정':a.v<0?'부정':'중립'}</strong><span><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a><small>${esc(a.domain)}, ${f(a.t,{month:'long',day:'numeric',hour:'numeric'})}</small></span></li>`).join('');
-  $('more').hidden=all||list.length<=10;chart();
+  const cnt=[p.n,p.pos,p.mid,p.neg];$('pick').innerHTML=['전체','긍정','중립','부정'].map((t,i)=>`<button data-t="${i}" aria-pressed="${i===tone}">${t} ${cnt[i]}</button>`).join('');
+  const from=new Date(D.updated)-day*864e5,list=S.articles.filter(a=>new Date(a.t)>from&&/^https?:/.test(a.url)&&(!tone||Math.sign(a.v)===2-tone));
+  $('news').innerHTML=(all?list:list.slice(0,10)).map(a=>`<li><strong class="${a.v>0?'pu':a.v<0?'dn':''}">${a.v>0?'긍정':a.v<0?'부정':'중립'}</strong><span><a href="${esc(a.url)}" target="_blank" rel="noopener">${title(a)}</a><small>${esc(a.domain)}, ${f(a.t,{month:'long',day:'numeric',hour:'numeric'})}</small></span></li>`).join('');
+  $('more').hidden=all||list.length<=10;$('plot').classList.remove('trace');chart();$('plot').classList.add('trace');
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{day=+b.dataset.d;all=false;draw()}));
 $('stocks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.s;history.replaceState(null,'','#'+id);choose();document.querySelector(`#stocks [data-s="${id}"]`).focus()});
+$('map').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.s;history.replaceState(null,'','#'+id);choose();scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});document.querySelector(`#stocks [data-s="${id}"]`).focus({preventScroll:true})});
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tone=+b.dataset.t;all=false;draw();document.querySelector(`#pick [data-t="${tone}"]`).focus({preventScroll:true})});
+const point=e=>{if(!S)return;const r=$('chart').getBoundingClientRect(),i=Math.round((e.clientX-r.left-geo.L)/(geo.W-geo.L-geo.R)*(pts.length-1));show(Math.max(0,Math.min(pts.length-1,i)))};
+$('chart').addEventListener('pointermove',point);$('chart').addEventListener('pointerdown',point);
+$('chart').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});$('chart').addEventListener('blur',hide);
+$('chart').addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(e.key==='Escape')return hide();if(!k||!S)return;e.preventDefault();show(Math.max(0,Math.min(pts.length-1,at<0?pts.length-1:at+k)))});
+if(!calm.matches)addEventListener('pointermove',e=>{const r=$('ant').getBoundingClientRect(),a=Math.atan2(e.clientY-r.top-r.height*.6,e.clientX-r.left-r.width/2);document.querySelectorAll('.pup').forEach(c=>{c.style.transform=`translate(${(6*Math.cos(a)).toFixed(1)}px,${(6*Math.sin(a)+192-c.getAttribute('cy')).toFixed(1)}px)`})});
+$('share').addEventListener('click',async()=>{const p=S.periods[day],url=location.origin+location.pathname+'#'+S.id,text=`${S.name} 뉴스 민심 ${p.n<3?'판독 보류':p.score+'점, '+$('verdict').textContent} (최근 ${day}일)`,b=$('share');
+  try{if(navigator.share&&matchMedia('(pointer:coarse)').matches)await navigator.share({title:document.title,text,url});else{await navigator.clipboard.writeText(text+'\n'+url);b.textContent='복사했어요';setTimeout(()=>b.textContent='이 결과 공유하기',1800)}}catch(e){if(e.name!=='AbortError'){b.textContent='복사하지 못했어요';setTimeout(()=>b.textContent='이 결과 공유하기',1800)}}});
 addEventListener('hashchange',()=>D&&choose());
 $('more').addEventListener('click',()=>{all=true;draw()});
-const ro=new ResizeObserver(chart);ro.observe($('chart'));
+let wide=0;const ro=new ResizeObserver(()=>{const w=$('chart').clientWidth;if(w!==wide){wide=w;$('plot').classList.remove('trace');chart()}});ro.observe($('chart'));
 fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   D=d;$('detail').hidden=false;$('when').textContent=(d.sample?'예시 데이터, ':'')+f(d.updated,{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})+' 판독, 2시간마다 갱신';
   if(!d.sample&&Date.now()-new Date(d.updated)>6*36e5){$('note').hidden=false;$('note').textContent='최근 수집이 늦어지고 있어요. 위 시각까지의 결과입니다.'}
