@@ -1,13 +1,16 @@
 name: 뉴스 수집과 배포
 
+# Mac의 launchd가 짝수 시 17분에 먼저 수집한다. 이 작업은 30분 뒤에 돌면서
+# Mac이 갱신하지 못했을 때만 대신 수집한다. 직접 실행하면 항상 수집한다.
 on:
   schedule:
-    # UTC 기준. 한국 시간으로는 짝수 시 17분(00:17, 02:17, ...)
-    - cron: "17 1-23/2 * * *"
+    # UTC 기준. 한국 시간으로는 짝수 시 47분
+    - cron: "47 1-23/2 * * *"
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["docs/**", "stock_signal/news.py", ".github/workflows/collect-news.yml"]
+
+permissions:
+  contents: write
+  pages: write
 
 concurrency:
   group: collect-news
@@ -15,50 +18,45 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: 기사 수집과 판독
-        run: python -m stock_signal.news
-      - name: 결과 저장
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data.json
-          if git diff --cached --quiet; then
-            echo "바뀐 내용이 없습니다."
-            exit 0
-          fi
-          git commit -m "뉴스 데이터 갱신"
-          git pull --rebase
-          git push
-
-  # 자동 커밋만으로는 GitHub Pages가 갱신되지 않아 직접 배포한다.
-  # 수집에 실패해도 마지막으로 저장된 결과를 배포한다.
-  deploy:
-    needs: collect
-    # 저장소 변수 DEPLOY_PAGES 를 true 로 설정해야 배포한다(비공개 저장소의 Pages는 유료 요금제 필요).
-    if: ${{ !cancelled() && vars.DEPLOY_PAGES == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/setup-python@v5
         with:
-          path: docs
-      - id: pages
-        uses: actions/deploy-pages@v4
+          python-version: "3.12"
+      - name: 마지막 결과 확인
+        id: last
+        run: |
+          git fetch -q --depth=1 origin data
+          git show FETCH_HEAD:data.json > docs/data.json
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from datetime import datetime, timezone
+          updated = datetime.fromisoformat(json.load(open("docs/data.json", encoding="utf-8"))["updated"])
+          minutes = (datetime.now(timezone.utc) - updated).total_seconds() / 60
+          print(f"fresh={'true' if minutes < 90 else 'false'}")
+          PY
+      - name: 기사 수집과 판독
+        if: github.event_name == 'workflow_dispatch' || steps.last.outputs.fresh != 'true'
+        id: news
+        run: |
+          # GDELT가 요청을 자주 제한해서(429) 간격을 두고 여러 번 시도한다.
+          for n in 1 2 3 4 5; do
+            echo "== 시도 $n/5"
+            python -m stock_signal.news && exit 0
+            [ "$n" = 5 ] || sleep 240
+          done
+          exit 1
+      - name: 결과 올리기와 웹페이지 갱신
+        if: steps.news.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          PYTHON=true bash scripts/collect_and_upload.sh
+          # Actions가 올린 커밋만으로는 Pages가 갱신되지 않아 직접 요청한다.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
