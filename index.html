@@ -130,7 +130,7 @@ footer p{margin:0 0 8px;max-width:72ch}footer a{color:inherit}
   <section><h2>자주 나온 표현</h2><ul id="words"></ul></section>
   <section><h2>판독한 기사</h2><div id="pick" role="group" aria-label="기사 분위기"></div><ul id="news"></ul><button id="more">더 보기</button></section>
 </main>
-<footer><div class="w"><p>뉴스 제목의 분위기를 단어 사전으로 세어 만든 재미용 지표입니다. 투자 조언이 아니며 주가를 예측하지 않습니다.</p><p>개인 투자자의 의견이 아니라 언론 보도의 분위기입니다. 제목만 읽기 때문에 잘못 판독할 수 있습니다. 여러 종목이 나온 기사는 각 종목에 똑같이 반영됩니다.</p><p>기사 데이터: <a href="https://www.gdeltproject.org/">GDELT Project</a>. 기사의 저작권은 각 언론사에 있습니다.</p></div></footer>
+<footer><div class="w"><p>뉴스 제목과 요약의 분위기를 단어 사전으로 세어 만든 재미용 지표입니다. 투자 조언이 아니며 주가를 예측하지 않습니다.</p><p>개인 투자자의 의견이 아니라 언론 보도의 분위기입니다. 기사 본문 전체가 아니라 제목과 짧은 요약만 읽기 때문에 잘못 판독할 수 있습니다. 여러 종목이 나온 기사는 각 종목에 똑같이 반영됩니다.</p><p>기사 데이터: <a href="https://www.gdeltproject.org/">GDELT Project</a>. 기사의 저작권은 각 언론사에 있습니다.</p></div></footer>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -204,7 +204,7 @@ function draw(){
   $('words').innerHTML=p.words.map(w=>`<li class="${w[2]>0?'pu':'dn'}">${esc(w[0])} ${+w[1]}회</li>`).join('')||'<li>찾은 표현이 없어요</li>';
   const cnt=[p.n,p.pos,p.mid,p.neg];$('pick').innerHTML=['전체','긍정','중립','부정'].map((t,i)=>`<button data-t="${i}" aria-pressed="${i===tone}">${t} ${cnt[i]}</button>`).join('');
   const from=new Date(D.updated)-day*864e5,list=S.articles.filter(a=>new Date(a.t)>from&&/^https?:/.test(a.url)&&(!tone||Math.sign(a.v)===2-tone));
-  $('news').innerHTML=(all?list:list.slice(0,10)).map(a=>`<li><strong class="${a.v>0?'pu':a.v<0?'dn':''}">${a.v>0?'긍정':a.v<0?'부정':'중립'}</strong><span><a href="${esc(a.url)}" target="_blank" rel="noopener">${title(a)}</a><small>${esc(a.domain)}, ${f(a.t,{month:'long',day:'numeric',hour:'numeric'})}</small></span></li>`).join('');
+  $('news').innerHTML=(all?list:list.slice(0,10)).map(a=>`<li><strong class="${a.v>0?'pu':a.v<0?'dn':''}">${a.v>0?'긍정':a.v<0?'부정':'중립'}</strong><span><a href="${esc(a.url)}" target="_blank" rel="noopener">${title(a)}</a><small>${esc(a.domain)}, ${f(a.t,{month:'long',day:'numeric',hour:'numeric'})}${a.w?.length?`. 요약에서 찾은 표현: ${esc(a.w.slice(0,3).join(', '))}`:''}</small></span></li>`).join('');
   $('more').hidden=all||list.length<=10;$('plot').classList.remove('trace');chart();$('plot').classList.add('trace');
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{day=+b.dataset.d;all=false;draw()}));
