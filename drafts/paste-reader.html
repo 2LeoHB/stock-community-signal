@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>주식민심판독기</title>
+<meta name="claude:search" content="종토방이나 주식 커뮤니티 글을 붙여넣으면 투자자 분위기를 0~100점으로 판독하는 한국어 한 페이지 도구. 은어 사전으로 긍정과 부정 표현을 찾아 개미 얼굴 계기판, 판정, 근거 표현, 글별 결과를 보여주고 결과 카드를 이미지로 만든다. 민심에 따라 화면이 파랑, 노랑, 빨강으로 바뀐다. 주식 감성분석기, 공포탐욕지수와 비슷하다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="종토방 글을 붙여넣으면 개미들의 민심을 0~100점으로 판독해 드립니다.">
+<meta property="og:title" content="주식민심판독기">
+<meta property="og:description" content="종토방 글을 붙여넣으면 개미들의 민심을 0~100점으로 판독해 드립니다.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#fff,#17181c);--ink:light-dark(#17181c,#f3f3f1);--soft:light-dark(#f1f1ee,#25272d);--mute:light-dark(#5d6068,#a9acb5);--up:light-dark(#d0231d,#ff7a72);--down:light-dark(#1d46c9,#8fabff);--g:#ffd02e;--on:#17181c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[data-mood=down]{--g:#1d46c9;--on:#fff}[data-mood=up]{--g:#d0231d;--on:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,.big{font-family:"Black Han Sans","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:400;line-height:1.08;margin:0}
+.w{max-width:1120px;margin:auto;padding-inline:max(16px,4vw)}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mood="mid">
+
+<style>
+.hero{background:var(--g);color:var(--on);transition:background .5s;padding-block:28px 36px}
+.hero :focus-visible{outline-color:var(--on)}
+.hero h1{font-size:clamp(34px,6vw,50px)}
+.hero .lead{margin:8px 0 22px}
+.two{display:grid;gap:28px;align-items:center}
+@media(min-width:820px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px}}
+form{background:var(--paper);color:var(--ink);border-radius:14px;padding:18px}
+form :focus-visible{outline-color:var(--ink)}
+form label{display:block;font-weight:600;margin-bottom:6px}
+form input,form textarea{width:100%;background:var(--soft);border:0;border-radius:8px;padding:11px 12px;display:block}
+form input{margin-bottom:14px}
+form textarea{height:216px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#go{flex:1 1 100%;min-height:54px;background:var(--ink);color:var(--paper);font-size:18px}
+form .row{margin-top:12px}
+.sub{background:var(--soft);color:var(--ink)}
+form small{display:block;margin-top:12px;color:var(--mute);font-size:14px}
+#out{text-align:center;scroll-margin-top:12px}
+#out svg{width:100%;max-width:460px;display:block;margin:auto}
+#needle{transition:transform .8s cubic-bezier(.3,1.5,.5,1);transform-origin:200px 190px}
+#who{font-weight:600}
+#verdict{font-size:clamp(40px,7vw,60px);margin-top:4px}
+#line{margin:8px auto 18px;max-width:34ch}
+#out .row{justify-content:center}
+#out button{background:var(--on);color:var(--g)}
+#msg{min-height:1.5em;margin:8px 0 0;font-size:14px}
+.care{background:var(--paper);color:var(--ink);text-align:left;border-radius:12px;padding:14px 16px;margin:0 0 18px}
+</style>
+<header class="hero"><div class="w">
+  <h1>주식민심판독기</h1>
+  <p class="lead">종토방 글을 붙여넣으면 개미들의 민심을 판독해 드립니다.</p>
+  <div class="two">
+    <form id="f">
+      <label for="stock">종목 이름 (선택)</label>
+      <input id="stock" maxlength="20" autocomplete="off" placeholder="예: 개미전자">
+      <label for="txt">글이나 댓글, 한 줄에 하나씩</label>
+      <textarea id="txt" maxlength="60000" placeholder="여기에 붙여넣으세요"></textarea>
+      <div class="row">
+        <button id="go">판독하기</button>
+        <button type="button" class="sub" data-ex="0">곡소리 예시</button>
+        <button type="button" class="sub" data-ex="1">싸움판 예시</button>
+        <button type="button" class="sub" data-ex="2">불장 예시</button>
+        <button type="button" class="sub" id="clear">지우기</button>
+      </div>
+      <small>붙여넣은 글은 이 브라우저 안에서만 처리되고 어디에도 전송되지 않습니다. 예시 글과 종목은 지어낸 것입니다.</small>
+    </form>
+    <section id="out" aria-live="polite">
+      <svg viewBox="0 0 400 268" role="img" aria-label="민심 계기판">
+        <g id="arcs"></g>
+        <g id="needle"><path d="M194 190 L200 52 L206 190Z" fill="var(--on)"/></g>
+        <g stroke="#17181c" stroke-width="5" fill="none" stroke-linecap="round"><path d="M176 152 Q164 124 144 122"/><path d="M224 152 Q236 124 256 122"/></g>
+        <circle cx="144" cy="122" r="7" fill="#17181c"/><circle cx="256" cy="122" r="7" fill="#17181c"/>
+        <ellipse cx="200" cy="200" rx="66" ry="60" fill="#17181c"/>
+        <path d="M150 178 Q166 150 200 148" stroke="#4a4d57" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <g id="face"></g>
+      </svg>
+      <div id="who"></div>
+      <h2 id="verdict"></h2>
+      <p id="line"></p>
+      <p class="care" id="care" hidden>힘들다는 신호로 읽히는 글이 있어요. 본인이나 아는 분이 많이 힘들다면 <b>자살예방 상담전화 109</b>에서 24시간 이야기할 수 있습니다.</p>
+      <div class="row" id="share"><button type="button" id="img">결과 이미지 만들기</button><button type="button" id="copy">결과 복사</button></div>
+      <p id="msg" role="status"></p>
+    </section>
+  </div>
+</div></header>
+
+<style>
+main{padding-block:36px 48px}
+main h2{font-size:32px;margin-bottom:16px}
+main section+section{margin-top:44px}
+#bar{display:flex;height:52px;border-radius:8px;overflow:hidden;background:var(--soft)}
+#bar i{display:block;transition:width .5s}
+#nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+#nums b{display:block;font:400 36px/1.1 "Black Han Sans",sans-serif}
+.dn{color:var(--down)}.pu{color:var(--up)}
+#words{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+#words li{background:var(--soft);border-radius:8px;padding:8px 14px;font-weight:600}
+#posts{list-style:none;margin:0;padding:0}
+#posts li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--soft)}
+#posts strong{font-size:15px}
+mark{background:none;font-weight:600;color:inherit;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+mark.pu{color:var(--up)}mark.dn{color:var(--down)}
+#more{margin-top:14px}
+footer{background:var(--ink);color:var(--paper);padding-block:26px;font-size:15px}
+footer p{margin:0;max-width:70ch}footer p+p{margin-top:8px}
+dialog{border:0;border-radius:14px;padding:18px;max-width:min(440px,92vw);background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog img{width:100%;display:block;border-radius:8px}
+dialog a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;background:var(--ink);color:var(--paper);font-weight:600;text-decoration:none}
+dialog p{margin:12px 0}
+</style>
+<main class="w" id="detail">
+  <section><h2>민심은 이렇게 갈렸어요</h2><div id="bar"><i id="b0" style="background:#1d46c9"></i><i id="b1" style="background:#ffd02e"></i><i id="b2" style="background:#d0231d"></i></div><div id="nums"></div></section>
+  <section><h2>판독 근거</h2><ul id="words"></ul></section>
+  <section><h2>글별 판독</h2><ul id="posts"></ul><button type="button" class="sub" id="more">나머지 모두 보기</button></section>
+</main>
+<footer><div class="w"><p>재미로 보는 판독기입니다. 투자 조언이 아니며, 민심 점수는 주가를 예측하지 않습니다.</p><p>은어 사전으로 표현을 세는 방식이라 반어법이나 새로 생긴 말은 잘못 읽을 수 있습니다.</p></div></footer>
+<dialog id="dlg" aria-label="결과 이미지"><img id="card" alt="민심 판독 결과 카드"><p>휴대폰에서는 이미지를 길게 눌러 저장하세요.</p><div class="row"><a id="dl" download="minsim.png">내려받기</a><button type="button" class="sub" id="close">닫기</button></div></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// 은어 사전: [화면에 보일 이름, 점수(+긍정/-부정), 찾을 표현]. 새 표현은 여기에 한 줄 추가하면 됩니다.
+const DICT=[
+['상한가',3,/상한가|점상|쩜상|상따/],['떡상',3,/떡상|급등|폭등|쩜프/],['텐배거',3,/텐배거|[0-9]+배\s?간다/],
+['가즈아',2,/가즈아+|가즈+아*|가보자|영차/],['간다',1.5,/(만|천|원|층|까지)\s?(은|는)?\s?간다|날아간다|날라간다|쏜다|쏴라|달린다/],
+['호재',2,/호재/],['흑자·호실적',2,/흑자|호실적|어닝\s?서프|실적\s?(이\s?)?좋/],['무상증자',2,/무상증자|무증/],['신고가',2,/신고가/],
+['불장',2,/불장|불기둥|빨간불|양전/],['저평가',2,/저평가|개꿀|꿀통/],['줍줍',2,/줍줍|주워|풀매수|몰빵/],['매수',1,/매수|추매|담았|담자|담는다|더\s?산다|샀다|사자(?!마)|사라(?![졌지진])|사세요/],
+['수익',1.5,/수익|익절|벌었|플러스/],['오른다',1,/오르|오른|올라|올랐|상승|반등|우상향/],['대박',2,/대박|천국|축제|파티/],['로켓',2,/🚀+|📈+|화성|달나라|우주로/u],
+['저점',1,/저점|바닥\s?(찍|다지|잡|확인)/],['존버·믿음',1,/존버|버틴|버티|믿는다|믿습니다|기대|희망/],['개미털기',.7,/개미\s?털기|흔들기/],['좋다',1,/좋다|좋네|좋아|좋은|최고(?!점)/],
+['플러스 수익률',2,/\+\s?\d+(\.\d+)?\s?(%|퍼|프로)/],
+['하한가',-3,/하한가|점하|쩜하|하따/],['떡락',-3,/떡락|급락|폭락|나락|곤두박질/],['반토막',-3,/반\s?토막|깡통|쪽박|반대\s?매매|청산/],['상폐',-3,/상폐|상장\s?폐지|거래\s?정지|거정/],['신저가',-3,/신저가/],
+['물렸다',-2,/물렸|물린|물려\s?있|물림/],['구조대',-2,/구조대|사람\s?있어요|살려\s?(줘|주|달)/],['손절',-2,/손절|탈출|도망|튀어|런각|런이|던져|던졌/],['설거지',-2,/설거지|먹튀|작전주|사기\s?(꾼|회사|주|당|임|네|다|치)/],
+['악재',-2,/악재|적자|유상\s?증자|유증|횡령|어닝\s?쇼크/],['잡주',-2,/개?잡주|쓰레기|휴지\s?조각|거품/],['망했다',-2,/망했|망함|망한|끝났|끝장|노답|답이?\s?없|지옥/],['지하실',-2,/지하실|지하\s?\d|파란불|파란\s?나라|음전/],
+['손실',-2,/손실|잃었|날렸|날림/],['마이너스 수익률',-2,/(?<![\d~])[-−]\s?\d+(\.\d+)?\s?(%|퍼|프로)|마이너스/],['내린다',-1,/내리[네는]|내린|내려|떨어|하락|빠진|빠지|흘러내|우하향|📉+/u],['사지 마라',-1.5,/사지\s?(마|말)/],['매도',-1,/매도|팔았|팔아|판다|파세요|팔자|팔지/],
+['눈물',-1,/ㅠ+|ㅜ+|눈물|한숨|😭+/u],['고점',-1,/최?고점|고평가|상투/],['언제 오르나',-2,/언제[가-힣\s]{0,6}(오르|올라|가냐|가나|본전)/],['본전만',-1,/본전|원금|제발/],['공포',-1,/무섭|무서|불안|공포|멘붕|멘탈/],['공매도',-1,/공매도?/],['물타기',-1,/물타기|물\s?탔/],['욕설',-1.5,/[ㅅ씨시][ㅂ발팔]+(?!점)|ㅅㅂ|병신|ㅂㅅ|개같/]
+].map(([n,s,r])=>({n,s,r:new RegExp(r.source,r.flags.includes('u')?'gu':'g')}));
+const HARD=/한강\s?(간다|가야|가자|갈|물|수온|뷰|정모|다리)|죽고\s?싶|자살|뛰어\s?내리|살기\s?싫/;
+
+function readPost(t){
+  const all=[];
+  for(const d of DICT)for(const m of t.matchAll(d.r)){
+    let s=d.s,n=d.n;const a=t.slice(0,m.index),b=t.slice(m.index+m[0].length);
+    // "안 오른다", "팔지 마라", "호재가 없다"처럼 뒤집는 말이 붙으면 방향을 바꾼다
+    if(/(^|\s)(안|못)\s*$/.test(a)||/^[가-힣]{0,2}지\s?(않|안|못|마|말)/.test(b)||/지$/.test(m[0])&&/^\s?(않|안|못|마|말)/.test(b)||/^(은|는|이|가|도|할\s?일)?\s?(없|아니(?!냐|야|겠|지)|아님)/.test(b)||/^\s?[을를은는]?\s?(안|못)\s?[하한함해했할]/.test(b)){s*=-.8;n+=' (부정)'}
+    all.push({i:m.index,l:m[0].length,s,n});
+  }
+  all.sort((x,y)=>y.l-x.l);const hit=[];
+  for(const h of all)if(!hit.some(o=>h.i<o.i+o.l&&o.i<h.i+h.l))hit.push(h);
+  hit.sort((x,y)=>x.i-y.i);
+  const hard=HARD.test(t),v=Math.max(-1,Math.min(1,(hit.reduce((a,h)=>a+h.s,0)-(hard?3:0))/3));
+  return{t,hit,hard,v,k:v>.15?2:v<-.15?0:1};
+}
+function judge(text){
+  const posts=text.normalize('NFC').split(/\n+/).map(s=>s.trim()).filter(Boolean).map(readPost);
+  let P=0,N=0,read=0;const c=[0,0,0],w={};
+  for(const p of posts){c[p.k]++;if(p.v>0)P+=p.v;else N-=p.v;if(p.hit.length||p.hard)read++;for(const h of p.hit)(w[h.n]??={n:h.n,s:h.s,c:0}).c++}
+  const score=Math.round(50+50*(P-N)/(P+N+.5+.12*c[1]));
+  return{posts,c,read,score,hard:posts.some(p=>p.hard),fight:c[0]>1&&c[2]>1,words:Object.values(w).sort((a,b)=>b.c*Math.abs(b.s)-a.c*Math.abs(a.s)).slice(0,10)};
+}
+function verdict(r){
+  const s=r.score;
+  if(!r.read)return['mid','판독 불가','아는 표현을 찾지 못했어요. 글을 더 붙여넣어 보세요.'];
+  if(s<20)return['down','곡소리','여기저기서 앓는 소리가 들립니다. 분위기가 바닥이에요.'];
+  if(s<40)return['down','한숨바다','한숨이 희망보다 큽니다. 다들 본전 생각뿐이에요.'];
+  if(s<=60)return r.fight?['mid','패싸움 중','희망파와 절망파가 팽팽하게 맞붙었습니다.']:['mid','눈치싸움','아직 어느 쪽도 아닙니다. 서로 눈치만 보는 중이에요.'];
+  if(s<=80)return['up','희망회로 가동','행복한 상상이 돌기 시작했습니다. 기대가 우세해요.'];
+  return['up','희망회로 과열','모두가 환호하고 있습니다. 회로가 타는 냄새가 나요.'];
+}
+const EX=[['개미전자','8층에 사람 있어요 구조대 언제 옴 ㅠㅠ\n오늘도 떡락이네 진짜 답이 없다\n-32%인데 손절해야 하나요\n본전만 오면 바로 탈출한다\n유상증자 또 하는 거 아니냐 무섭다\n여기서 더 떨어지면 반토막인데\n그래도 저점 다지는 중이라고 믿는다\n점심 뭐 먹지\n물타기 했는데 또 물렸다'],
+['베짱이바이오','내일 상한가 간다 가즈아\n호재 다 나왔는데 왜 떨어짐? 설거지 끝났다\n팔지 마라 이제 시작이다\n고점이다 다 도망쳐라\n실적 좋고 저평가인데 안 살 이유가 없음\n이거 작전주 아니냐 손절함\n개미털기 끝나면 급등한다\n유증 악재 떴는데 매수하는 사람들 뭐임\n오늘 거래량 얼마예요?'],
+['여왕개미중공업','가즈아아아 🚀🚀\n신고가 뚫었다 대박\n+45% 수익 중인데 안 팔아도 되죠?\n풀매수 했습니다 믿습니다\n수주 호재 또 떴다 떡상 가자\n지금이라도 추매한다\n10만원 간다 존버가 답\n여긴 천국이다\n살짝 고점 같긴 한데']];
+const COL=['#1d46c9','#7c9bff','#fff3bf','#ff8d83','#d0231d'];
+$('arcs').innerHTML=COL.map((c,i)=>{const a=j=>Math.PI*(1-j/5),p=(j,r)=>`${200+r*Math.cos(a(j))} ${190-r*Math.sin(a(j))}`,o=.03;return`<path d="M${p(i+o,178)} A178 178 0 0 1 ${p(i+1-o,178)} L${p(i+1-o,122)} A122 122 0 0 0 ${p(i+o,122)}Z" fill="${c}" stroke="#17181c" stroke-width="4" stroke-linejoin="round"/>`}).join('');
+const eye='<circle cx="176" cy="192" r="15" fill="#fff"/><circle cx="224" cy="192" r="15" fill="#fff"/>',pup=y=>`<circle cx="176" cy="${y}" r="7" fill="#17181c"/><circle cx="224" cy="${y}" r="7" fill="#17181c"/>`,mouth=d=>`<path d="${d}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+const FACE={down:eye+pup(198)+mouth('M182 238 Q200 220 218 238')+'<path d="M172 210 q-10 18 0 24 q10-6 0-24Z M228 210 q-10 18 0 24 q10-6 0-24Z" fill="#8fd0ff"/>',mid:eye+pup(192)+mouth('M184 230 L216 230'),up:eye+pup(187)+'<path d="M176 218 Q200 262 224 218Z" fill="#fff"/><path d="M190 238 Q200 226 211 238 Q200 248 190 238Z" fill="#d0231d"/>'};
+let R,V,showAll=false;
+const nm=()=>$('stock').value.trim();
+function drawPosts(){
+  $('posts').innerHTML=(showAll?R.posts:R.posts.slice(0,30)).map(p=>{let o='',i=0;for(const h of p.hit){o+=esc(p.t.slice(i,h.i))+`<mark class="${h.s>0?'pu':'dn'}">${esc(p.t.substr(h.i,h.l))}</mark>`;i=h.i+h.l}
+    return`<li><strong class="${['dn','','pu'][p.k]}">${['부정','중립','긍정'][p.k]}</strong><span>${o+esc(p.t.slice(i))}</span></li>`}).join('');
+  $('more').hidden=showAll||R.posts.length<=30;
+}
+function run(){
+  R=judge($('txt').value);V=verdict(R);showAll=false;const ok=R.read>0;
+  document.body.dataset.mood=V[0];$('face').innerHTML=FACE[V[0]];
+  $('needle').style.transform=`rotate(${(ok?R.score:50)*1.8-90}deg)`;
+  $('who').textContent=ok?`${nm()||'이 종목'} 민심 ${R.score}점`:(nm()||'');
+  $('verdict').textContent=V[1];
+  $('line').textContent=R.hard?'많이 지친 글이 보입니다.':V[2]+(ok&&R.read<5?' 다만 읽은 글이 적어 참고만 하세요.':'');
+  $('care').hidden=!R.hard;$('share').hidden=!ok||R.hard;$('detail').hidden=!R.posts.length;$('msg').textContent='';
+  const n=R.posts.length||1;R.c.forEach((c,i)=>$('b'+i).style.width=c/n*100+'%');
+  $('nums').innerHTML=['부정','중립·모름','긍정'].map((l,i)=>`<div class="${['dn','','pu'][i]}"><b>${R.c[i]}</b>${l}</div>`).join('');
+  $('words').innerHTML=R.words.map(w=>`<li class="${w.s>0?'pu':'dn'}">${esc(w.n)} ${w.c}회</li>`).join('')||'<li>찾은 표현이 없어요</li>';
+  drawPosts();
+}
+function ex(i){$('stock').value=EX[i][0];$('txt').value=EX[i][1];run()}
+function show(){if(matchMedia('(max-width:819px)').matches)$('out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+$('f').addEventListener('submit',e=>{e.preventDefault();run();show()});
+document.querySelectorAll('[data-ex]').forEach(b=>b.addEventListener('click',()=>{ex(+b.dataset.ex);show()}));
+$('clear').addEventListener('click',()=>{$('stock').value=$('txt').value='';run();$('line').textContent='글을 붙여넣고 판독하기를 눌러주세요.';$('verdict').textContent='대기 중';$('txt').focus()});
+$('more').addEventListener('click',()=>{showAll=true;drawPosts()});
+$('copy').addEventListener('click',async()=>{
+  const t=`[주식민심판독기] ${$('who').textContent}\n판정: ${V[1]}\n부정 ${R.c[0]} · 중립 ${R.c[1]} · 긍정 ${R.c[2]}`+(location.hostname.endsWith('.github.io')?'\n'+location.origin+location.pathname:'');
+  try{await navigator.clipboard.writeText(t);$('msg').textContent='복사했어요. 단톡방에 붙여넣어 보세요.'}catch{$('msg').textContent='복사하지 못했어요. 브라우저의 복사 권한을 확인해 주세요.'}
+});
+$('img').addEventListener('click',async()=>{
+  const F='"Black Han Sans","Apple SD Gothic Neo","Noto Sans KR",sans-serif',B='"IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+  const who=$('who').textContent;
+  try{await Promise.all([document.fonts.load('90px "Black Han Sans"',V[1]+who+'주식민심판독기'),document.fonts.load('600 40px "IBM Plex Sans KR"',V[2]+'부정중립긍정재미로보는판독기투자조언아님')])}catch{}
+  const c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=1080;
+  const bg={down:'#1d46c9',mid:'#ffd02e',up:'#d0231d'}[V[0]],on=V[0]==='mid'?'#17181c':'#fff';
+  x.fillStyle=bg;x.fillRect(0,0,1080,1080);
+  const s=document.querySelector('#out svg').cloneNode(true);s.setAttribute('xmlns','http://www.w3.org/2000/svg');s.setAttribute('width',800);s.setAttribute('height',536);
+  const nd=s.querySelector('#needle');nd.removeAttribute('style');nd.setAttribute('transform',`rotate(${R.score*1.8-90} 200 190)`);
+  const im=new Image();im.src='data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString(s).replaceAll('var(--on)',on));
+  try{await im.decode();x.drawImage(im,140,130,800,536)}catch{}
+  const T=(t,y,z,f)=>{x.fillStyle=on;x.textAlign='center';do x.font=(f===B?'600 ':'')+z+'px '+f;while(x.measureText(t).width>980&&(z-=2)>20);x.fillText(t,540,y)};
+  T('주식민심판독기',100,52,F);T(who,740,50,B);T(V[1],870,128,F);
+  T(`부정 ${R.c[0]} · 중립 ${R.c[1]} · 긍정 ${R.c[2]}`,945,40,B);T('재미로 보는 판독기, 투자 조언 아님',1030,30,B);
+  $('card').src=$('dl').href=c.toDataURL('image/png');$('dlg').showModal();
+});
+$('close').addEventListener('click',()=>$('dlg').close());
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({s:$('stock').value,t:$('txt').value}));
+const start=d=>{if(d?.t){$('stock').value=d.s||'';$('txt').value=d.t;run()}else ex(0)};
+ex(0);hot?.ready?hot.ready(start):hot?.data&&start(hot.data);
+window.judge=judge;
+}
+</script>
+</body>
+</html>
