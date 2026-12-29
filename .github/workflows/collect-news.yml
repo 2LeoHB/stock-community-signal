@@ -45,11 +45,10 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || steps.last.outputs.fresh != 'true'
         id: news
         run: |
-          # GDELT가 요청을 자주 제한해서(429) 간격을 두고 여러 번 시도한다.
-          for n in 1 2 3 4 5; do
-            echo "== 시도 $n/5"
+          for n in 1 2 3; do
+            echo "== 시도 $n/3"
             python -m stock_signal.news && exit 0
-            [ "$n" = 5 ] || sleep 240
+            [ "$n" = 3 ] || sleep 60
           done
           exit 1
       - name: 결과 올리기와 웹페이지 갱신

@@ -1,21 +1,41 @@
-"""SK하이닉스 뉴스 민심: GDELT에서 기사 제목을 받아 판독하고 docs/data.json 을 만든다.
+"""주요 종목의 뉴스 민심: GDELT 기사 목록에서 제목을 모아 판독하고 docs/data.json 을 만든다.
 
 실행: python3 -m stock_signal.news      (외부 라이브러리 없이 동작)
 """
+import gzip
+import html
 import json
 import re
 import subprocess
 import sys
-import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlencode
 
 OUT = Path(__file__).resolve().parent.parent / "docs" / "data.json"
 KST = timezone(timedelta(hours=9))
 KEEP_DAYS = 8  # 7일 그래프의 첫 점도 직전 24시간 기사가 필요해서 하루 더 보관
-API = "https://api.gdeltproject.org/api/v2/doc/doc"
+# 검색 API는 요청 제한(429)이 잦아, 제한 없이 공개되는 전체 기사 목록 파일을 쓴다.
+FILES = "https://data.gdeltproject.org/gdeltv3/gal/{}.gal.json.gz"
+MINUTES = (1, 2, 16, 17, 31, 32, 46, 47)  # 매시간 목록 파일이 올라오는 분
+OVERLAP = timedelta(hours=3)  # 늦게 올라온 파일을 놓치지 않도록 겹쳐서 다시 받는 시간
+SKIP_DOMAINS = {"pann.nate.com"}  # 뉴스가 아닌 게시판
+
+# 2026-12-29 시가총액 기준 한국과 미국 상위 5개씩(보통주, 상장사). (id, 이름, 시장, 제목에서 찾을 표현)
+STOCKS = [
+    ("samsung", "삼성전자", "한국", r"삼성전자|(?<![가-힣])삼전(?!동|도)"),
+    ("hynix", "SK하이닉스", "한국", r"하이닉스|삼전닉스|hynix"),
+    ("sksquare", "SK스퀘어", "한국", r"SK\s?스퀘어"),
+    ("hyundai", "현대차", "한국", r"현대차(?!증권)|현대자동차"),
+    ("lges", "LG에너지솔루션", "한국", r"LG\s?에너지\s?솔루션|LG\s?엔솔|(?<![가-힣])엔솔"),
+    ("apple", "애플", "미국", r"(?<!파인)애플(?!리케이션|망고|파이|민트)|아이폰"),
+    ("alphabet", "알파벳(구글)", "미국", r"구글|알파벳"),
+    ("microsoft", "마이크로소프트", "미국", r"마이크로소프트|(?<![A-Za-z])MS(?![A-Za-z])"),
+    ("nvidia", "엔비디아", "미국", r"엔비디아|nvidia|젠슨\s?황"),
+    ("amazon", "아마존", "미국", r"아마존(?!\s?(강|우림|열대|정글|밀림))|(?<![A-Za-z])AWS(?![A-Za-z])"),
+]
+STOCKS = [(i, n, m, re.compile(p, re.I)) for i, n, m, p in STOCKS]
 
 # (화면에 보일 이름, 점수, 찾을 표현). 표현을 추가하려면 여기에 한 줄 넣으면 된다.
 WORDS = [
@@ -35,20 +55,21 @@ WORDS = [
     ("악재·우려", -2, r"(악재|우려|불안|경고|위기|먹구름|적신호|공포|비관|거품|고점론|피크아웃)(\s?(우려|공포|불안|론))*"),
     ("실적 악화", -2, r"적자|실적\s?(부진|악화)|이익[^,.]{0,10}(감소|급감|줄)|부진"),
     ("순매도", -1.5, r"순매도|팔아치|매도세|투매|차익\s?실현|던졌|던진"),
-    ("규제·분쟁", -1.5, r"규제|관세|제재|소송|피소|압수수색|파업|과징금|유출|사고|중단"),
+    ("규제·분쟁", -1.5, r"규제|관세|제재|소송|피소|압수수색|파업|과징금|유출|해킹|리콜|사고|중단"),
     ("손실", -2, r"손실|반\s?토막|물린|물렸|청산|눈물|비명"),
 ]
 WORDS = [(n, s, re.compile(p)) for n, s, p in WORDS]
-MAIN = re.compile(r"하이닉스|닉스|hynix", re.I)
-RELATED = re.compile(r"반도체|삼성전자|삼전|HBM|D램|디램|메모리|낸드|코스피|엔비디아|단일종목|레버리지|인버스", re.I)
 INVERSE = re.compile(r"인버스|곱버스")
 # "우려 해소", "급락 딛고"처럼 바로 뒤에서 뜻을 뒤집는 말
 UNDO = re.compile(r"^\s?(에도|딛고|딛은|해소|완화|불식|벗어|탈출|일축|멈추|멈췄|끝|진정|에도\s?불구|없|아니)")
 
 
-def clean(title):
-    title = re.sub(r"\s+", " ", title or "").strip()
-    title = re.sub(r"\s+([,.!?%)\]’”…·])", r"\1", title)  # GDELT는 문장부호 앞을 띄운다
+def clean(title, outlet=""):
+    title = re.sub(r"\s+", " ", html.unescape(title or "")).strip()
+    if outlet:  # "제목 - 언론사", "제목 | 언론사" 꼬리 떼기
+        title = re.sub(r"\s*[-–|<:]\s*" + re.escape(outlet) + r"\s*$", "", title)
+    title = re.sub(r"\s+[|<]\s+[^|<]{1,20}$|\s+-\s+\S{1,12}$", "", title)
+    title = re.sub(r"\s+([,.!?%)\]’”…·])", r"\1", title)
     title = re.sub(r"([(\[‘“])\s+", r"\1", title)
     return re.sub(r"(\d)\s?([.,])\s(?=\d)", r"\1\2", title)
 
@@ -73,49 +94,50 @@ def read_title(title):
     return max(-1.0, min(1.0, total / 3)), [k[3] for k in kept if abs(k[4]) == abs(dict((n, s) for n, s, _ in WORDS)[k[3]])]
 
 
-def weight(title):
-    return 1.0 if MAIN.search(title) else 0.5 if RELATED.search(title) else 0.0
-
-
-def fetch():
-    query = urlencode({
-        "query": "hynix sourcelang:korean", "mode": "artlist", "maxrecords": 250,
-        "timespan": f"{KEEP_DAYS}d", "sort": "datedesc", "format": "json",
-    })
-    for attempt in range(4):
-        if attempt:
-            wait = 15 * attempt
-            print(f"{wait}초 뒤 다시 시도합니다 ({attempt}/3)")
-            time.sleep(wait)
-        r = subprocess.run(["curl", "-sS", "-f", "-m", "150", f"{API}?{query}"], capture_output=True)
-        text = r.stdout.decode("utf-8", "replace")
-        if r.returncode:
-            print("접속 실패:", r.stderr.decode("utf-8", "replace").strip())
-            continue
-        try:
-            articles = json.loads(text, strict=False).get("articles", [])
-        except ValueError:
-            print("GDELT 응답:", text[:150].strip())
-            continue
-        if articles:
-            return articles
-        print("기사가 0건입니다.")
-    return None
-
-
-def to_items(raw):
+def read_file(stamp):
+    """목록 파일 하나에서 종목 기사를 골라 (상태, 기사들)을 돌려준다. 상태: ok, missing, failed"""
+    r = subprocess.run(["curl", "-sS", "-f", "-m", "60", "--retry", "2", FILES.format(stamp)], capture_output=True)
+    if r.returncode:  # 404는 그 시각에 파일이 없다는 뜻
+        return ("missing" if b"error: 404" in r.stderr else "failed"), []
+    try:
+        lines = gzip.decompress(r.stdout).decode("utf-8", "replace").splitlines()
+    except (OSError, EOFError):
+        return "failed", []
     items = []
-    for a in raw:
-        title, url = clean(a.get("title")), a.get("url", "")
-        w = weight(title)
-        if not w or not url.startswith(("http://", "https://")):
+    for text in lines:
+        if '"ko"' not in text:
             continue
         try:
-            t = datetime.strptime(a["seendate"], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
-        except (KeyError, ValueError):
+            a = json.loads(text)
+            t = datetime.fromisoformat(a["date"].replace("Z", "+00:00"))
+        except (ValueError, KeyError, AttributeError):
             continue
-        items.append({"t": t.isoformat(), "title": title, "url": url, "domain": a.get("domain", "")})
-    return items
+        url, domain = a.get("url") or "", a.get("domain") or ""
+        title = clean(a.get("title"), a.get("outletName") or "")
+        if a.get("lang") != "ko" or domain in SKIP_DOMAINS or not url.startswith(("http://", "https://")):
+            continue
+        stocks = [i for i, _, _, pattern in STOCKS if pattern.search(title)]
+        if stocks:
+            items.append({"t": t.isoformat(), "title": title, "url": url, "domain": domain, "stocks": stocks})
+    return "ok", items
+
+
+def fetch(since, now):
+    """since 이후의 목록 파일을 모두 받아 (기사들, 빠짐없이 받은 시각)을 돌려준다. 하나도 못 받으면 None."""
+    hour, times = since.replace(minute=0, second=0, microsecond=0), []
+    while hour <= now:
+        times += [t for t in (hour.replace(minute=m) for m in MINUTES) if since <= t <= now]
+        hour += timedelta(hours=1)
+    print(f"기사 목록 {len(times)}개를 확인합니다.")
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda t: read_file(t.strftime("%Y%m%d%H%M00")), times))
+    count = Counter(status for status, _ in results)
+    print(f"  받음 {count['ok']}, 없음 {count['missing']}, 실패 {count['failed']}")
+    if not count["ok"]:
+        return None
+    failed = [t for t, (status, _) in zip(times, results) if status == "failed"]
+    until = min(failed) if failed else max(t for t, (status, _) in zip(times, results) if status == "ok")
+    return [a for _, items in results for a in items], until
 
 
 def merge(old, new, now):
@@ -123,19 +145,18 @@ def merge(old, new, now):
     limit, urls, titles, out = now - timedelta(days=KEEP_DAYS), set(), set(), []
     for a in sorted(old + new, key=lambda a: a["t"]):
         key = re.sub(r"\W", "", a["title"])
-        if datetime.fromisoformat(a["t"]) < limit or a["url"] in urls or key in titles:
+        if not limit <= datetime.fromisoformat(a["t"]) <= now or a["url"] in urls or key in titles:
             continue
         urls.add(a["url"]); titles.add(key)
         v, words = read_title(a["title"])
-        out.append({**{k: a[k] for k in ("t", "title", "url", "domain")},
-                    "v": round(v, 2), "w": weight(a["title"]), "words": words})
+        out.append({**{k: a[k] for k in ("t", "title", "url", "domain")}, "v": round(v, 2), "words": words})
     return out
 
 
 def score(articles):
-    pos = sum(a["v"] * a["w"] for a in articles if a["v"] > 0)
-    neg = -sum(a["v"] * a["w"] for a in articles if a["v"] < 0)
-    neutral = sum(a["w"] for a in articles if a["v"] == 0)
+    pos = sum(a["v"] for a in articles if a["v"] > 0)
+    neg = -sum(a["v"] for a in articles if a["v"] < 0)
+    neutral = sum(a["v"] == 0 for a in articles)
     return round(50 + 50 * (pos - neg) / (pos + neg + 1 + 0.12 * neutral))
 
 
@@ -165,24 +186,30 @@ def build(articles, now):
         part = within(articles, t, 24)
         line.append([t.isoformat(), score(part) if len(part) >= 2 else None, len(part)])
     shown = [{k: a[k] for k in ("t", "title", "url", "domain", "v")} for a in reversed(articles)]
-    return {"updated": now.isoformat(), "periods": periods, "line": line, "articles": shown}
+    return {"periods": periods, "line": line, "articles": shown}
 
 
 def main():
     now = datetime.now(timezone.utc)
-    old = json.loads(OUT.read_text(encoding="utf-8"))["articles"] if OUT.exists() else []
-    raw = fetch()
-    if raw is None:
+    old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+    kept = {s["id"]: s["articles"] for s in old.get("stocks", [])}
+    since = now - timedelta(days=KEEP_DAYS)
+    if "until" in old and all(i in kept for i, *_ in STOCKS):  # 새 종목이 생기면 처음부터 다시 받는다
+        since = max(since, datetime.fromisoformat(old["until"]) - OVERLAP)
+    got = fetch(since, now)
+    if got is None:
         print("새 기사를 받지 못했습니다. 기존 결과를 그대로 둡니다.")
         return 1
-    articles = merge(old, to_items(raw), now)
-    data = build(articles, now)
+    raw, until = got
+    stocks = []
+    for i, name, market, _ in STOCKS:
+        articles = merge(kept.get(i, []), [a for a in raw if i in a["stocks"]], now)
+        stocks.append({"id": i, "name": name, "market": market, **build(articles, now)})
+        p = stocks[-1]["periods"][7]
+        print(f"  {name}: 최근 7일 {p['n']}건, {p['score']}점 (부정 {p['neg']} / 중립 {p['mid']} / 긍정 {p['pos']})")
+    data = {"updated": now.isoformat(), "until": until.isoformat(), "stocks": stocks}
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"받은 기사 {len(raw)}건, 판독에 쓴 기사 {len(articles)}건")
-    for d in (1, 3, 7):
-        p = data["periods"][d]
-        print(f"  최근 {d}일: {p['score']}점 (부정 {p['neg']} / 중립 {p['mid']} / 긍정 {p['pos']})")
+    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=0), encoding="utf-8")
     return 0
 
 
