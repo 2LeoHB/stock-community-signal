@@ -1,0 +1,34 @@
+#!/bin/bash
+# 뉴스를 수집하고 docs/data.json 만 GitHub의 data 브랜치에 올린다.
+# 작업 중인 브랜치, 스테이징, 커밋은 건드리지 않는다. Mac의 launchd가 2시간마다 실행한다.
+cd "$(dirname "$0")/.." || exit 1
+PYTHON="${PYTHON:-/Library/Frameworks/Python.framework/Versions/3.12/bin/python3}"
+export GIT_TERMINAL_PROMPT=0
+REF=refs/heads/data
+
+echo "== $(date '+%Y-%m-%d %H:%M:%S')"
+"$PYTHON" -m stock_signal.news
+collected=$?
+
+# 수집에 실패해도 지난번에 못 올린 결과가 있으면 올린다.
+upload() {
+  local remote parent="" blob tree commit
+  [ -f docs/data.json ] || { echo "올릴 결과가 없습니다."; return 1; }
+  remote=$(git ls-remote origin "$REF") || return 1
+  if [ -n "$remote" ]; then
+    parent=${remote%%[[:space:]]*}
+    git fetch -q origin "$REF" || return 1
+  fi
+  blob=$(git hash-object -w docs/data.json) || return 1
+  tree=$(printf '100644 blob %s\tdata.json\n' "$blob" | git mktree) || return 1
+  if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+    echo "GitHub에 이미 최신 결과가 있습니다."
+    return 0
+  fi
+  commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "뉴스 데이터 갱신") || return 1
+  git push -q origin "$commit:$REF" || return 1
+  echo "GitHub에 올렸습니다."
+}
+
+upload || { echo "GitHub에 올리지 못했습니다. 다음 수집 때 다시 시도합니다."; exit 1; }
+exit $collected
