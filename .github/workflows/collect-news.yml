@@ -45,7 +45,7 @@ jobs:
       - name: 한국 종목 종가
         continue-on-error: true
         env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_KEY }}
         run: python -m stock_signal.prices
       - name: 기사 수집과 판독
         if: github.event_name == 'workflow_dispatch' || steps.last.outputs.fresh != 'true'

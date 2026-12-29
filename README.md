@@ -61,7 +61,7 @@ python3 -m http.server 8000 -d docs
 
 ### 한국 종목 종가
 
-공공데이터포털에서 **금융위원회_주식시세정보** 활용신청을 하고, 받은 인증키를 저장소의 Settings → Secrets and variables → Actions에 `DATA_GO_KR_KEY` 로 넣으면 GitHub Actions가 종가를 받습니다. 키가 없으면 종가 없이 동작합니다.
+공공데이터포털에서 **금융위원회_주식시세정보** 활용신청을 하고, 받은 인증키를 저장소의 Settings → Secrets and variables → Actions에 `DATA_KEY` 로 넣으면 GitHub Actions가 종가를 받습니다. 키가 없으면 종가 없이 동작합니다.
 
 ### 커뮤니티 글 저장용 DB (준비 중)
 
