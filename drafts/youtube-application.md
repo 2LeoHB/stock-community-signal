@@ -42,15 +42,20 @@ Privacy Policy URL: https://2leohb.github.io/stock-community-signal/privacy.html
 ## 예상 사용량
 하루 4번 수집할 때 최대 search.list 40회(기본 한도 100회), commentThreads.list 320회(기본 한도 10,000 단위). 기본 한도 안이라 한도 증가는 필요 없다.
 신청 이유 칸에 파생 지표만 신청하는 항목이 없어 위 답을 고른다.
-Endpoints는 `youtube.search.list`, `youtube.commentThreads.list`, 총 한도는 **No change / Default quota**를 고른다.
+Endpoints는 `youtube.search.list`, `youtube.commentThreads.list`, 총 한도는 **No change / Default quota**를 고른다. search.list의 하루 한도 칸에는 기본값 `100`을 적는다.
 
 ## 첨부할 화면 (`drafts/youtube-captures/`)
 | 신청서 칸 | 파일 |
 |---|---|
 | Privacy Policy Screenshots | `1-privacy.png` |
-| Homepage Screenshot | `2-home.png`, `5-consent.png` |
+| Homepage Screenshot | `2-home.png` |
 | Terms of Service Documentation | `3-terms.png` |
-| Dashboard / Feature Screenshots | `4-dashboard.png` |
+| Conditional Evidence (Dashboard / Feature) | `4-dashboard.png` |
+| Architecture Diagram | `6-architecture.png` |
+| User Flow Diagrams | `7-user-flow.png` |
+| Other Supporting Materials | `5-consent.png` |
+
+칸마다 파일은 하나만 받는다. 양식 기준에 맞춰 캡처에 브라우저 주소창을 넣었다.
 
 댓글 민심 숫자는 지어낸 예시다. 신청서에 아래 문장을 함께 적는다.
 
