@@ -1,5 +1,6 @@
 #!/bin/bash
-# 뉴스를 수집하고 docs/data.json 만 GitHub의 data 브랜치에 올린다.
+# 뉴스를 수집하고 웹페이지와 결과를 GitHub의 data 브랜치에 올린다. GitHub Pages가 이 브랜치를 보여준다.
+# 웹페이지는 main 에 커밋된 docs/index.html 을 쓰므로, 고치는 중인 화면은 공개되지 않는다.
 # 작업 중인 브랜치, 스테이징, 커밋은 건드리지 않는다. Mac의 launchd가 2시간마다 실행한다.
 cd "$(dirname "$0")/.." || exit 1
 PYTHON="${PYTHON:-/Library/Frameworks/Python.framework/Versions/3.12/bin/python3}"
@@ -12,7 +13,7 @@ collected=$?
 
 # 수집에 실패해도 지난번에 못 올린 결과가 있으면 올린다.
 upload() {
-  local remote parent="" blob tree commit
+  local remote parent="" blob page empty tree commit
   [ -f docs/data.json ] || { echo "올릴 결과가 없습니다."; return 1; }
   remote=$(git ls-remote origin "$REF") || return 1
   if [ -n "$remote" ]; then
@@ -20,7 +21,9 @@ upload() {
     git fetch -q origin "$REF" || return 1
   fi
   blob=$(git hash-object -w docs/data.json) || return 1
-  tree=$(printf '100644 blob %s\tdata.json\n' "$blob" | git mktree) || return 1
+  page=$(git rev-parse --verify -q refs/heads/main:docs/index.html) || return 1
+  empty=$(git hash-object -w --stdin </dev/null) || return 1
+  tree=$(printf '100644 blob %s\t%s\n' "$empty" .nojekyll "$blob" data.json "$page" index.html | git mktree) || return 1
   if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
     echo "GitHub에 이미 최신 결과가 있습니다."
     return 0

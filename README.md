@@ -3,6 +3,8 @@
 SK하이닉스 뉴스 제목의 분위기를 0~100점으로 보여주는 한 페이지 웹 대시보드입니다.
 주식 커뮤니티와 뉴스의 글을 긍정/부정으로 분류해 동향을 살펴보는 사이드 프로젝트의 첫 결과물입니다.
 
+**바로 보기:** <https://2leohb.github.io/stock-community-signal/>
+
 ![민심 계기판과 2시간 간격 그래프가 나온 화면](images/screenshot.png)
 
 ## 주요 기능
@@ -19,7 +21,7 @@ SK하이닉스 뉴스 제목의 분위기를 0~100점으로 보여주는 한 페
 | 수집과 분석 | Python 3 표준 라이브러리, curl, 정규식 기반 감성 사전 |
 | 화면 | HTML, CSS, JavaScript(프레임워크 없음), SVG |
 | 데이터 | [GDELT DOC 2.0 API](https://www.gdeltproject.org/), JSON |
-| 자동화 | macOS launchd, Bash, Git |
+| 자동화와 배포 | macOS launchd, Bash, Git, GitHub Pages |
 | 커뮤니티 글 저장(준비 중) | MySQL, PyMySQL |
 
 ## 동작 방식
@@ -29,8 +31,8 @@ flowchart LR
   A[GDELT 뉴스 API] --> B[제목 정리와 중복 제거]
   B --> C[감성 사전으로 판독]
   C --> D[docs/data.json]
-  D --> E[웹 페이지]
-  D --> F[GitHub data 브랜치]
+  D --> E[GitHub data 브랜치]
+  E --> F[GitHub Pages 웹 페이지]
 ```
 
 1. GDELT에서 최근 8일의 한국어 하이닉스 기사를 최대 250건 받습니다.
@@ -50,7 +52,7 @@ python3 -m http.server 8000 -d docs
 브라우저에서 <http://localhost:8000> 을 엽니다.
 GDELT가 요청을 제한하면(429) 최대 세 번 다시 시도하므로 몇 분 걸릴 수 있습니다.
 
-`scripts/collect_and_upload.sh` 는 수집한 뒤 결과만 `data` 브랜치에 올립니다.
+`scripts/collect_and_upload.sh` 는 수집한 뒤 웹 페이지와 결과를 `data` 브랜치에 올리고, GitHub Pages가 이 브랜치를 보여줍니다.
 
 ### 커뮤니티 글 저장용 DB (준비 중)
 
