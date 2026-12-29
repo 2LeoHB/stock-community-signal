@@ -34,6 +34,7 @@ jobs:
         run: |
           git fetch -q --depth=1 origin data
           git show FETCH_HEAD:data.json > docs/data.json
+          git show FETCH_HEAD:prices.json > docs/prices.json 2>/dev/null || rm -f docs/prices.json
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           from datetime import datetime, timezone
@@ -41,6 +42,11 @@ jobs:
           minutes = (datetime.now(timezone.utc) - updated).total_seconds() / 60
           print(f"fresh={'true' if minutes < 90 else 'false'}")
           PY
+      - name: 한국 종목 종가
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python -m stock_signal.prices
       - name: 기사 수집과 판독
         if: github.event_name == 'workflow_dispatch' || steps.last.outputs.fresh != 'true'
         id: news
@@ -52,10 +58,10 @@ jobs:
           done
           exit 1
       - name: 결과 올리기와 웹페이지 갱신
-        if: steps.news.outcome == 'success'
+        if: ${{ !cancelled() && steps.last.outcome == 'success' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          PYTHON=true bash scripts/collect_and_upload.sh
+          NEW_PRICES=1 PYTHON=true bash scripts/collect_and_upload.sh
           # Actions가 올린 커밋만으로는 Pages가 갱신되지 않아 직접 요청한다.
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

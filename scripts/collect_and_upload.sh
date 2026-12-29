@@ -13,7 +13,7 @@ collected=$?
 
 # 수집에 실패해도 지난번에 못 올린 결과가 있으면 올린다.
 upload() {
-  local remote parent="" blob page empty tree commit
+  local remote parent="" blob page empty prices="" tree commit
   [ -f docs/data.json ] || { echo "올릴 결과가 없습니다."; return 1; }
   remote=$(git ls-remote origin "$REF") || return 1
   if [ -n "$remote" ]; then
@@ -23,7 +23,13 @@ upload() {
   blob=$(git hash-object -w docs/data.json) || return 1
   page=$(git rev-parse --verify -q refs/heads/main:docs/index.html) || return 1
   empty=$(git hash-object -w --stdin </dev/null) || return 1
-  tree=$(printf '100644 blob %s\t%s\n' "$empty" .nojekyll "$blob" data.json "$page" index.html | git mktree) || return 1
+  # 종가는 GitHub Actions만 새로 받는다(NEW_PRICES=1). 그 밖에는 올라가 있는 종가를 그대로 둔다.
+  if [ -n "$NEW_PRICES" ] && [ -f docs/prices.json ]; then
+    prices=$(git hash-object -w docs/prices.json) || return 1
+  elif [ -n "$parent" ] && prices=$(git rev-parse --verify -q "$parent:prices.json"); then
+    git cat-file blob "$prices" > docs/prices.json
+  fi
+  tree=$(printf '100644 blob %s\t%s\n' "$empty" .nojekyll "$blob" data.json "$page" index.html ${prices:+"$prices" prices.json} | git mktree) || return 1
   if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
     echo "GitHub에 이미 최신 결과가 있습니다."
     return 0

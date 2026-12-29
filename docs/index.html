@@ -52,6 +52,8 @@ h1{font-size:clamp(32px,5.6vw,48px)}
 .cap{margin:0 0 8px;font-weight:600}
 #delta{margin:12px 0 0;font-weight:600}
 #share{background:none;color:var(--on);box-shadow:inset 0 0 0 1.5px var(--on);margin-top:14px}
+#key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px;font-size:14px}
+#key i{display:inline-block;width:24px;border-top:4px solid var(--on);vertical-align:middle;margin-right:6px}#key .p{border-top:3px dashed var(--on)}
 #plot{position:relative}
 #chart{touch-action:pan-y;cursor:crosshair}
 .trace #line-path{stroke-dasharray:1;animation:trace .9s ease-out}
@@ -78,7 +80,7 @@ h1{font-size:clamp(32px,5.6vw,48px)}
         <path d="M150 178 Q166 150 200 148" stroke="#4a4d57" stroke-width="5" fill="none" stroke-linecap="round"/><g id="face"></g></g></svg>
       <div id="who"></div><h2 id="verdict"></h2><p id="line"></p><p id="delta"></p><button id="share">이 결과 공유하기</button>
     </section>
-    <section><p class="cap">2시간마다 본 민심 흐름</p><div id="plot"><svg id="chart" role="img" tabindex="0" aria-label="민심 점수 그래프. 좌우 화살표로 값을 볼 수 있습니다."></svg><div id="tip" role="status" hidden></div></div></section>
+    <section><p class="cap">2시간마다 본 민심 흐름</p><p id="key" hidden></p><div id="plot"><svg id="chart" role="img" tabindex="0" aria-label="민심 점수 그래프. 좌우 화살표로 값을 볼 수 있습니다."></svg><div id="tip" role="status" hidden></div></div></section>
   </div>
   <p id="note" hidden></p>
 </div></header>
@@ -102,6 +104,10 @@ main section+section{margin-top:42px}
 #map .no{background:var(--soft);color:var(--mute)}
 #price a.go{display:inline-flex;align-items:center;min-height:44px;background:var(--ink);color:var(--paper);border-radius:8px;padding:8px 18px;font-weight:600;text-decoration:none}
 #price .tv{height:230px}
+#price .now{font:400 40px/1.1 "Black Han Sans",sans-serif;margin:0}#price .now small{display:inline;font:600 17px "IBM Plex Sans KR",sans-serif;margin-left:10px;color:inherit}
+#price .now .pu{color:var(--up)}#price .now .dn{color:var(--down)}
+#price .month{display:block;width:100%;height:150px;margin:14px 0}
+#price .same{font-weight:600;margin:0 0 14px}
 #price small{display:block;margin-top:8px;color:var(--mute);font-size:14px}#price small a{color:inherit}
 @media(max-width:819px){#map .r{grid-template-columns:104px repeat(7,minmax(0,1fr));gap:3px;font-size:14px}#map .r>span:first-child{padding-inline:3px}#pick button{padding-inline:11px}}
 #pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -134,8 +140,9 @@ const eye='<circle cx="176" cy="192" r="15" fill="#fff"/><circle cx="224" cy="19
 const FACE={down:eye+pup(198)+mouth('M182 238 Q200 220 218 238')+'<path d="M172 210 q-10 18 0 24 q10-6 0-24Z M228 210 q-10 18 0 24 q10-6 0-24Z" fill="#8fd0ff"/>',mid:eye+pup(192)+mouth('M184 230 L216 230'),up:eye+pup(187)+'<path d="M176 218 Q200 262 224 218Z" fill="#fff"/><path d="M190 238 Q200 226 211 238 Q200 248 190 238Z" fill="#d0231d"/>'};
 const verdict=(s,n)=>n<3?['mid','판독 보류','이 기간에는 기사가 너무 적어요.']:s<20?['down','곡소리','뉴스마다 우는 소리입니다. 나쁜 소식이 압도적이에요.']:s<40?['down','한숨바다','걱정하는 기사가 더 많습니다.']:s<=60?['mid','눈치싸움','좋은 소식과 나쁜 소식이 팽팽합니다.']:s<=80?['up','희망회로 가동','기대하는 기사가 더 많습니다.']:['up','희망회로 과열','좋은 소식 일색입니다. 회로가 타는 냄새가 나요.'];
 const f=(t,o)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',...o}).format(new Date(t));
-let D,S,day=7,all=false,tone=0,pts=[],at=-1,geo;
+let D,S,day=7,all=false,tone=0,pts=[],at=-1,geo,PR={};
 const TV={apple:'NASDAQ:AAPL',alphabet:'NASDAQ:GOOGL',microsoft:'NASDAQ:MSFT',nvidia:'NASDAQ:NVDA',amazon:'NASDAQ:AMZN'},KR={samsung:'005930',hynix:'000660',sksquare:'402340',hyundai:'005380',lges:'373220'};
+const won=n=>n.toLocaleString('ko-KR')+'원',closes=()=>(PR[S.id]||[]).map(([d,c,r])=>({t:+new Date(d+'T15:30:00+09:00'),d,c,r})),short=d=>`${+d.slice(5,7)}월 ${+d.slice(8)}일`;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const band=s=>s<20?0:s<40?1:s<=60?2:s<=80?3:4,ink=['#fff','#17181c','#17181c','#17181c','#fff'];
 function chart(){
@@ -143,9 +150,13 @@ function chart(){
   geo={x,y,W,L,R};hide();
   let d='',pen=false;pts.forEach((p,i)=>{if(p[1]==null)pen=false;else{d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(p[1]).toFixed(1);pen=true}});
   const last=pts.findLastIndex(p=>p[1]!=null),n=W<420?3:4;
+  const t0=+new Date(pts[0][0]),t1=+new Date(pts.at(-1)[0]),cs=closes().filter(c=>c.t>=t0&&c.t<=t1);let extra='';
+  if(cs.length>1){const v=cs.map(c=>c.c),lo=Math.min(...v),hi=Math.max(...v),px=c=>L+(c.t-t0)/(t1-t0)*(W-L-R),py=c=>hi===lo?(T+H-B)/2:H-B-24-(c.c-lo)/(hi-lo)*(H-T-B-48),e=cs.at(-1);
+    extra=`<g opacity=".8"><path d="${cs.map((c,i)=>(i?'L':'M')+px(c).toFixed(1)+' '+py(c).toFixed(1)).join('')}" fill="none" stroke="var(--on)" stroke-width="2" stroke-dasharray="6 5"/>${cs.map(c=>`<rect x="${px(c)-4}" y="${py(c)-4}" width="8" height="8" fill="var(--g)" stroke="var(--on)" stroke-width="2"/>`).join('')}</g><text x="${Math.min(W-R,px(e)+30)}" y="${py(e)-12}" text-anchor="end" font-weight="600">${won(e.c)}</text>`}
+  $('key').hidden=!extra;$('key').innerHTML='<span><i></i>민심 점수</span><span><i class="p"></i>종가 (오르내림만 비교하세요)</span>';
   el.innerHTML=[0,50,100].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--on)" opacity="${v===50?.6:.25}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')
   +Array.from({length:n},(_,k)=>{const i=Math.round(k*(pts.length-1)/(n-1));return`<text x="${x(i)}" y="${H-8}" text-anchor="${k?k===n-1?'end':'middle':'start'}">${day===1?f(pts[i][0],{hour:'numeric'}):f(pts[i][0],{month:'numeric',day:'numeric'})}</text>`}).join('')
-  +`<g id="cross"></g><path id="line-path" pathLength="1" d="${d}" fill="none" stroke="var(--on)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`+(last<0?'':`<circle cx="${x(last)}" cy="${y(pts[last][1])}" r="7" fill="var(--on)"/>`);
+  +extra+`<g id="cross"></g><path id="line-path" pathLength="1" d="${d}" fill="none" stroke="var(--on)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`+(last<0?'':`<circle cx="${x(last)}" cy="${y(pts[last][1])}" r="7" fill="var(--on)"/>`);
 }
 function pick(){
   $('stocks').innerHTML=[...new Set(D.stocks.map(s=>s.market))].map(m=>`<div role="group" aria-label="${esc(m)}"><span>${esc(m)}</span>${D.stocks.filter(s=>s.market===m).map(s=>`<button data-s="${esc(s.id)}" aria-pressed="${s===S}" aria-label="${esc(s.name)}, ${s.periods[day].n<3?'판독 보류':s.periods[day].score+'점'}">${esc(s.name)} <b>${s.periods[day].n<3?'–':s.periods[day].score}</b></button>`).join('')}</div>`).join('');
@@ -155,15 +166,21 @@ function choose(){S=D.stocks.find(s=>s.id===location.hash.slice(1))||D.stocks.fi
 function hide(){at=-1;$('tip').hidden=true;const c=$('cross');if(c)c.innerHTML=''}
 function show(i){
   const p=pts[i];if(!p)return;at=i;const {x,y,W}=geo,X=x(i),end=+new Date(p[0]),t=$('tip');
+  const cl=closes().filter(c=>c.t<=end).at(-1);
   const near=S.articles.filter(a=>{const u=+new Date(a.t);return u>end-864e5&&u<=end}),side=Math.sign((p[1]??50)-50),top=near.filter(a=>a.v*side>0).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v))[0];
   $('cross').innerHTML=`<line x1="${X}" x2="${X}" y1="12" y2="270" stroke="var(--on)" stroke-width="1.5" stroke-dasharray="4 4"/>`+(p[1]==null?'':`<circle cx="${X}" cy="${y(p[1])}" r="8" fill="var(--g)" stroke="var(--on)" stroke-width="4"/>`);
-  t.innerHTML=f(p[0],{month:'long',day:'numeric',hour:'numeric'})+(p[1]==null?'<em>기사가 적어 비워뒀어요</em>':`<b>${p[1]}점 ${verdict(p[1],9)[1]}</b>직전 24시간 기사 ${+p[2]}건`+(top?`<em>“${esc(top.title.length>46?top.title.slice(0,45)+'…':top.title)}”</em>`:''));
+  t.innerHTML=f(p[0],{month:'long',day:'numeric',hour:'numeric'})+(p[1]==null?'<em>기사가 적어 비워뒀어요</em>':`<b>${p[1]}점 ${verdict(p[1],9)[1]}</b>직전 24시간 기사 ${+p[2]}건`+(top?`<em>“${esc(top.title.length>46?top.title.slice(0,45)+'…':top.title)}”</em>`:''))+(cl?`<em>종가 ${won(cl.c)} (${short(cl.d)})</em>`:'');
   t.hidden=false;const w=t.offsetWidth,left=X+16+w>W?X-16-w:X+16;
   t.style.transform=`translate(${Math.max(0,Math.min(W-w,left))}px,${p[1]!=null&&y(p[1])<150?150:6}px)`;
 }
 function quote(){
   const q=$('quote'),us=TV[S.id];$('price').querySelector('h2').textContent=S.name+' 주가';
   if(q.dataset.id===S.id)return;q.dataset.id=S.id;q.innerHTML='';
+  const cs=closes();
+  if(cs.length>1){
+    const e=cs.at(-1),v=cs.map(c=>c.c),lo=Math.min(...v),hi=Math.max(...v),d=v.map((c,i)=>`${i?'L':'M'}${(i/(v.length-1)*1000).toFixed(1)} ${(140-(hi===lo?.5:(c-lo)/(hi-lo))*130).toFixed(1)}`).join('');
+    const days=cs.map(c=>({r:c.r,s:S.line.filter(p=>+new Date(p[0])<=c.t).at(-1)?.[1]})).filter(x=>x.s!=null&&x.s!==50&&x.r),same=days.filter(x=>(x.s>50)===(x.r>0)).length;
+    q.innerHTML=`<p class="now">${won(e.c)}<small class="${e.r>0?'pu':e.r<0?'dn':''}">${e.r>0?'▲':e.r<0?'▼':''} ${Math.abs(e.r)}%</small></p><small>${short(e.d)} 종가입니다. 다음 영업일 오후에 갱신됩니다.</small><svg class="month" viewBox="0 0 1000 150" preserveAspectRatio="none" role="img" aria-label="최근 종가 흐름, 최저 ${won(lo)}, 최고 ${won(hi)}"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`+(days.length>2?`<p class="same">최근 ${days.length}거래일 중 ${same}일은 뉴스 분위기와 주가가 같은 방향이었어요.</p>`:'')+`<a class="go" href="https://finance.naver.com/item/main.naver?code=${KR[S.id]}" target="_blank" rel="noopener">네이버 증권에서 실시간 주가 보기</a><small>${short(cs[0].d)}부터의 종가. 최저 ${won(lo)}, 최고 ${won(hi)}. 출처: <a href="https://www.data.go.kr/data/15094808/openapi.do" target="_blank" rel="noopener">금융위원회 주식시세정보(공공데이터포털)</a></small>`;return}
   if(!us){q.innerHTML=KR[S.id]?`<p class="sub">한국 종목 시세는 다른 사이트에 띄울 수 없어 증권 페이지로 연결합니다.</p><a class="go" href="https://finance.naver.com/item/main.naver?code=${KR[S.id]}" target="_blank" rel="noopener">네이버 증권에서 실시간 주가 보기</a>`:'';return}
   const box=document.createElement('div'),s=document.createElement('script');box.className='tradingview-widget-container tv';box.innerHTML='<div class="tradingview-widget-container__widget"></div>';
   s.src='https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js';s.async=true;
@@ -204,8 +221,8 @@ $('share').addEventListener('click',async()=>{const p=S.periods[day],url=locatio
 addEventListener('hashchange',()=>D&&choose());
 $('more').addEventListener('click',()=>{all=true;draw()});
 let wide=0;const ro=new ResizeObserver(()=>{const w=$('chart').clientWidth;if(w!==wide){wide=w;$('plot').classList.remove('trace');chart()}});ro.observe($('chart'));
-fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
-  D=d;$('detail').hidden=false;$('when').textContent=(d.sample?'예시 데이터, ':'')+f(d.updated,{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})+' 판독, 2시간마다 갱신';
+Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('prices.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([d,p])=>{
+  D=d;PR=p.prices||{};$('detail').hidden=false;$('when').textContent=(d.sample?'예시 데이터, ':'')+f(d.updated,{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})+' 판독, 2시간마다 갱신';
   if(!d.sample&&Date.now()-new Date(d.updated)>6*36e5){$('note').hidden=false;$('note').textContent='최근 수집이 늦어지고 있어요. 위 시각까지의 결과입니다.'}
   choose();
 }).catch(()=>{$('when').textContent='아직 판독 결과가 없어요';$('verdict').textContent='준비 중';$('line').textContent='첫 수집이 끝나면 결과가 나타납니다.';$('face').innerHTML=FACE.mid;$('needle').style.transform='rotate(0deg)'});
